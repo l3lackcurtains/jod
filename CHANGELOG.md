@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.1
+Fixes from running `/jod:ship` end to end under Orca, on a throwaway API with a production start, a local remote and three seeded release problems.
+
+**What happened:**
+- **First run:** both read-only checks, as Orca workers, found the unvalidated money input, the silent env fallback and the debug log; the release cleanup removed the log. The input validation is a risk-surface fix, so ship blocked.
+- **The fix:** went through `/jod:fix` in a lane built by an Orca builder. `/jod:land` reviewed it (the reviewer caught that the profile's start commands lacked the newly required env var), live-checked it from the lane and merged it.
+- **Second run:** clean checks, then the gate and production check in one clean checkout with one install, then the release merge into `main`.
+
+**Fixes:**
+- **Ship's read-only checkout under Orca:** create it with `orca worktree create --base-branch <pinned sha> --branch jod/ship-read/<sha>`. Orca only starts workers in workspaces it knows, and a plain `git worktree add` checkout may not be one yet (`selector_not_found`). Remove it with `--force` and delete the throwaway branch.
+- **Release workers before removing their checkout** (`orca orchestration worker-release`): a finished worker's terminal stays open, and on Windows it keeps the folder locked ("Permission denied"). Applies to ship's checks and to lanes (builder and reviewer).
+- **The jod profile is a surface** in the impact map: a change that alters how the app starts or is checked (a newly required env var) must update the profile's commands. A lane reports it; the main session edits the profile.
+- **Production check on Windows:** there is no SIGTERM, so a clean shutdown is reported as not verified (or checked in WSL, a container or CI).
+
 ## 2.0.0
 The 2.0 workflow is complete: tasks and fixes build in parallel lanes, `/jod:land` reviews, tests and merges them, `/jod:ship` releases. See "Upgrading from 1.x" in the README; `/jod:init refresh` upgrades a profile.
 - **`/jod:ship`:**

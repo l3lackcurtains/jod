@@ -20,6 +20,7 @@ These won't show up in a text search:
 - **Clients in the wild:** published SDK, CLI and app versions, integrations, and webhooks consumers already rely on. Keep the old form working or deprecate it, and say which.
 - **Other repos and mirrors:** packages published from this repo, separate client repos, and the infrastructure config.
 - **Outside the code:** vendor dashboards, provider settings, scheduled jobs, monitoring and alerts that match the old value.
+- **The jod profile:** its commands (start, dev server, verify, worktree setup) and its Production section, when the change alters how the app starts or is checked (a newly required env var, a new port, a new step). A lane doesn't edit the profile: it lists the change in its report, and the main session makes it.
 
 ## 4. Write the impact map
 Put it in the plan, as a table. Every surface the profile lists appears in it, even when nothing changes there:

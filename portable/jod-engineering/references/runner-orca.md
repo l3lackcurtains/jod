@@ -52,9 +52,11 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
 - **`worker_done`:** read its evidence, then finish the lane (lanes.md §7). On an escalation or a lost worker, follow Orca's recovery guide; don't restart it blindly.
 
 ## Land and drop
+- Release the lane's workers first (builder and reviewer: `ORCA orchestration worker-release --dispatch <id>`, the builder's id is the plan's `builder:`): a finished worker's terminal stays open until it's released, and on Windows it keeps the worktree locked.
 - Remove a landed lane with `ORCA worktree rm --worktree branch:jod/<type>/<slug> --delete-branch --run-hooks --json`. `--run-hooks` runs the archive script (Orca skips it otherwise); `--delete-branch` deletes the branch only when Orca can prove it merged. For a dropped lane the user confirmed, delete the branch afterwards with `git branch -D`.
 - **Refused because the worktree has changes:** the lane's own work is all committed, so these came from somewhere else (a code indexer editing `.gitignore` or adding a cache, an editor's files, a stray debug edit). Run `git -C <worktree> status --short`, list them, and confirm none is lane work that missed a commit. Discard them with `--force` only after the user's yes.
 - `ORCA worktree ps --json` lists every lane with its comment; use it instead of guessing.
+- **Workers only start in workspaces Orca knows.** A checkout made with plain `git worktree add` may not be one yet (`selector_not_found`): create any checkout a worker needs through `ORCA worktree create`.
 
 ## Reviewers in `/jod-land`
 One worker per ready lane, started together ([land/phases/review.md](../../jod-land/phases/review.md)):

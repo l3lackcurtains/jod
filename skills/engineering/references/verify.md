@@ -53,7 +53,7 @@ Run long commands in the background with generous timeouts, holding the heavy-ru
    - wait for the health or readiness check;
    - hit the health endpoint, plus one real request per area changed in this release;
    - read the logs for errors or warnings in the first ~30 seconds;
-   - send SIGTERM and confirm a clean shutdown.
+   - send SIGTERM and confirm a clean shutdown. On Windows there is no SIGTERM (stopping a process kills it): report the clean shutdown as not verified, or check it in WSL, a container or CI.
 
 ### By runtime
 - **Direct process** (a runtime command, a process manager, a service unit, or a binary): run the profile's production start command against the built output, not the dev command. Check that the process-manager or service config points to the right entry file, port and env.
