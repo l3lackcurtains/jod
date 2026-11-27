@@ -36,6 +36,7 @@ base: development
 worktree: <absolute path, once it exists>
 status: planned | building | blocked | built | landed
 fence: [apps/api/src/invoices/**, apps/web/src/invoices/invoices-table.tsx]
+builder: <who builds it: an Orca dispatch id, a subagent's id, or inline>
 tip: <set by /jod:land before it catches the lane up>
 ---
 ```

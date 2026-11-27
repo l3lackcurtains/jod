@@ -25,5 +25,5 @@ git fetch --quiet && git worktree add -b jod/<type>/<slug> .claude/worktrees/<sl
 - `git worktree list` and `git branch --list 'jod/*'` show the lanes.
 
 ## Reviewers in `/jod:land`
-- **Subagents:** a fresh read-only subagent per lane, never the one that built it, given the diff `development...<branch>`, the plan and [review.md](review.md).
+- **Subagents:** a fresh read-only subagent per lane, never the one that built it, all started in the background together, briefed per [land/phases/review.md](../../land/phases/review.md) §2.
 - **Inline:** review it yourself, reading the diff cold, as review.md §2 says for a review without subagents.

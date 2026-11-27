@@ -6,7 +6,7 @@ Goal: see the change working in the real app, not just in tests.
 
 **Where:** the check must run the lane's code, not the main checkout's.
 - **jod may start dev servers** (the profile's Local environment): start the profile's dev command from the lane's worktree, on its usual port, or the next free one if the user's server holds it (Orca: `orca ports` shows what's listening). Register it, check, stop it.
-- **The user runs the dev servers:** check right after the lane is merged into `development` in the main checkout (land §3.4), where the user's server now serves the lane's code (after its reload or a restart you ask for). A failure undoes that merge.
+- **The user runs the dev servers:** check right after the lane is merged into `development` in the main checkout (land §4.4), where the user's server now serves the lane's code (after its reload or a restart you ask for). A failure undoes that merge.
 - **In-place work:** the main checkout already holds it.
 
 1. **Make sure it's the current build.** Check what's listening on the profile's dev ports. Stale containers or old processes can serve an old build, so tell the user.

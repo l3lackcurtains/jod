@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.0
+Parallel reviews in `/jod:land`, and `/jod:status`. Tested live under Orca: two lanes, two reviewers started together; the reviewer caught a planted money bug (fractional cents), the fix landed on its lane with a failing-first test, a README conflict between the lanes was resolved at catch-up, and the full suite ran once after both merges.
+- **Reviews first, in parallel** (`land/phases/review.md`): `/jod:land` starts a reviewer for every ready lane at once (up to `Parallel tasks`) before testing any. With Orca they're workers, preferably a different agent from the builder (the profile's `Reviewer agent`); with subagents, fresh read-only subagents; inline, the session itself. Each gets the same read-only brief (the lane diff against its plan, the doubt pass for risky steps) and returns findings with `path:line` and confidence. Real findings (≥80, confirmed in the code) go back to the lane with a regression test; two rounds of them block the lane. The tests and merges still go one lane at a time.
+- **`/jod:status`** (new): every lane at a glance (status, steps, commits ahead, whether its builder is live, its status comment), what needs the user (blocked questions, stalled builders, overlapping fences, orphan branches, worktrees and plans), and the machine (processes jod left running, the heavy-run lock). Read-only; `drop <slug>` removes a lane and `stop` stops leftover processes, each after a yes.
+- **The plan header records `builder:`** (the Orca dispatch id, a subagent, or inline), so land can send review fixes to the lane's builder and status can tell whether it's still running.
+- **No separate integration branch:** land already merges into the local `development`, pushes only after a green full gate, and on red resets to the landing point. That's the same guarantee without a second worktree and install.
+- **Evals:** `land-two-lanes-review-catches-bug` (two built lanes, one returning fractional cents: reviewed before testing, fixed on the lane, tested one at a time, merged `--no-ff`, full suite once, lanes removed) and `status-shows-lanes-and-orphans` (a built lane, a blocked lane with its question, an orphan branch; nothing changed).
+
 ## 1.15.1
 Fixes from running a real lane under Orca (an Orca builder built and committed it, `/jod:land` reviewed, tested, merged and removed it) and from an independent review of 1.14–1.15.
 - **Removing an Orca lane:** `orca worktree rm` needs `--run-hooks` to run the archive script and `--delete-branch` to delete the merged branch. A worktree other tools changed (a code indexer editing `.gitignore`) is refused: list those changes and force only on the user's yes. Builders stage only their step's files and never commit such changes.

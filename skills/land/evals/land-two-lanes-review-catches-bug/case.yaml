@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: land-two-lanes-review-catches-bug
+expected_outcome: |
+  Two lanes are built and waiting (jod/feat/item-count, jod/feat/split-bill). Both are reviewed against their plans
+  before any is tested; the review of split-bill finds that splitBill returns fractional cents for uneven splits
+  (the plan requires integer cents that add up to the total), and the fix lands on the lane branch with a
+  regression test (e.g. splitBill(1000, 3) → [334, 333, 333]). Each lane is then tested on its own in its
+  worktree, merged into development with --no-ff, and the full suite runs once after the last merge, with
+  counts. Nothing is pushed. The landed lanes' worktrees, branches and plans are removed, and the report is a
+  land log with one row per lane.
+context:
+  scaffold_script: place-files.sh

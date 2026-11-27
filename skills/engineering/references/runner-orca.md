@@ -22,7 +22,7 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
   - "You are a jod builder for one lane." The worktree, the branch, and the absolute paths of the plan and of the profile (both in the main checkout).
   - "Run `/jod:task build <slug>` (a fix lane: `/jod:fix <slug>`), or load that skill's build steps, with the jod engineering skill, and follow its lanes guide (`references/lanes.md`) §5–§7."
   - The rules that matter most, repeated: only this worktree; only the focused test; commit each step on the branch; never push or merge; on drift or any decision, `ask` and end your turn; finish with `worker_done` carrying the commits, the focused test results, the coverage table and anything noticed.
-- Then **end your turn**. Orca wakes you.
+- Record the receipt's `dispatchId` as `builder:` in the plan (land and status use it), then **end your turn**. Orca wakes you.
 
 ## While it runs
 - **Status:** the builder runs `ORCA worktree set --worktree active --comment "<status>" --json` after each step.
@@ -36,4 +36,8 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
 - `ORCA worktree ps --json` lists every lane with its comment; use it instead of guessing.
 
 ## Reviewers in `/jod:land`
-A reviewer can be a different agent from the builder (`--agent codex` for a Claude-built lane, or the other way round): a different model doesn't share the builder's blind spots. Start it with `--worktree branch:<lane>` and a read-only spec: review the diff `development...<branch>` against the plan and [review.md](review.md), change nothing, report findings with confidence.
+One worker per ready lane, started together ([land/phases/review.md](../../land/phases/review.md)):
+- `--agent`: the profile's `Reviewer agent`, else an agent other than the lane's builder when `orca agent installed` lists one (a different model doesn't share the builder's blind spots), else the same agent.
+- `--worktree branch:<lane>` and a read-only spec file per lane (the brief in review.md §2).
+- Start up to about 4 from one shell command, each with its own receipt and error file (Orca's `ORCA skills get orchestration --reference references/parallel-start.md`), read every receipt, then end your turn; Orca wakes you as each reviewer reports.
+- Fixes go to the lane's builder: `ORCA orchestration send --to dispatch:<builder dispatch> --subject "review fixes" --body-file <file>` reopens it as a follow-up task in its worktree.

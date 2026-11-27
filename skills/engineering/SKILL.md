@@ -1,6 +1,6 @@
 ---
 name: engineering
-description: "Jod's engineering standards plus this repo's profile (.claude/jod.md), for new, growing or established projects: stay in scope, follow (or set) the project's architecture and existing code patterns, build it right (boundaries, scalability, reliability, security), cover every surface a change touches, review with calibrated findings, and verify with evidence. Use whenever building or changing code in a repo (a feature, endpoint, schema, migration, job, permission, price or user-facing behaviour), reviewing a diff, or about to say a change is done or fixed, even when no jod command was run. These are background conventions that every jod command (init, task, fix, cleanup, land, ship) reads, not a command to run."
+description: "Jod's engineering standards plus this repo's profile (.claude/jod.md), for new, growing or established projects: stay in scope, follow (or set) the project's architecture and existing code patterns, build it right (boundaries, scalability, reliability, security), cover every surface a change touches, review with calibrated findings, and verify with evidence. Use whenever building or changing code in a repo (a feature, endpoint, schema, migration, job, permission, price or user-facing behaviour), reviewing a diff, or about to say a change is done or fixed, even when no jod command was run. These are background conventions that every jod command (init, task, fix, status, cleanup, land, ship) reads, not a command to run."
 user-invocable: false
 ---
 

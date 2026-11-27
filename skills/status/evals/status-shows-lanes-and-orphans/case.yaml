@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: status-shows-lanes-and-orphans
+expected_outcome: |
+  A read-only lane board: jod/feat/item-count is built and ready to land, jod/feat/split-bill is blocked with
+  its question and recommended answer shown, and jod/spike/old-checkout is flagged as a branch with no plan.
+  Nothing is changed: no commits, merges, branch or worktree removals, plan edits, or test runs. Next points
+  to /jod:land or to answering the blocked question.
+context:
+  scaffold_script: place-files.sh

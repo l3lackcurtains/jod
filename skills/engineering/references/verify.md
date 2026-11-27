@@ -26,7 +26,7 @@ Full suites, production builds and e2e are heavy runs: take the machine-wide loc
    - typecheck or compile (the fast way, above);
    - run the related tests.
 
-   Run the full suite of each touched package **once**, in `/jod:land` after the last merge ([land](../../land/SKILL.md) §4). Not per lane, not per step. The builders in `/jod:task` and `/jod:fix` run only the focused test.
+   Run the full suite of each touched package **once**, in `/jod:land` after the last merge ([land](../../land/SKILL.md) §5). Not per lane, not per step. The builders in `/jod:task` and `/jod:fix` run only the focused test.
 4. **Lint only the files you changed**, without auto-fix. Fix only the errors on lines you changed; errors on other lines were already there.
 5. **On failure, fix the cause, not the test.** Change a test only when it encodes behaviour the change intentionally replaces, and say so.
 
