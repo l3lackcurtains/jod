@@ -23,44 +23,56 @@ Step 2 of 2. `/jod:land` (step 1) reviews work and commits it to `development`; 
 - **In sync:** run `git fetch`. `development` must be pushed and level with `origin/development`. `main` must not have commits that `development` lacks, apart from earlier release merges (`git log --no-merges development..origin/main` must be empty). If it has any, stop and report them: someone touched `main` directly.
 - **Something to ship:** if nothing is waiting (`git log main..development`), say so and stop.
 
-## 2. Final review
-- **List what's being released:** the commits waiting, and the roadmap items or issues they cover.
-- **Review the combined diff** `main...development` with [review.md](../engineering/references/review.md), limited to what per-commit reviews miss:
+## 2. Start the read-only checks, in parallel
+Two checks only read the release, so they run side by side while you do the cleanup (§3); the gate (§4) waits for both. First pin what they read: `S=$(git rev-parse development)`, and give them a detached checkout of it that nobody edits, `git worktree add --detach <system temp>/jod-ship-read-<short S> $S` (no install: they only read). Start them the runner's way ([runner-orca.md](../engineering/references/runner-orca.md), [runner-local.md](../engineering/references/runner-local.md)): Orca workers (the profile's `Reviewer agent`, preferably not the agent that built most of the release), background subagents, or, inline, yourself one after the other. Each gets a self-contained, read-only brief: that checkout's path (Orca: `--worktree path:<it>`), the range `main...$S` (the pinned sha, not the branch name), the profile's absolute path, "change nothing", and "return findings as `path:line` · what's wrong · the failure scenario · confidence".
+- **Release review** of the combined diff `main...$S` with [review.md](../engineering/references/review.md), limited to what the per-lane reviews in `/jod:land` couldn't see:
   - risk triage of HIGH files (§1);
-  - cross-commit issues (§4): interactions, leftovers, half-finished work, backfills, breaking API fields, permission changes;
+  - cross-commit issues (§4): lanes that interact, leftovers, half-finished work, backfills, breaking API fields, permission changes;
   - [principles](../engineering/references/principles.md) gaps that only show across the release: missing indexes, unscoped queries, non-idempotent writes, schema changes that break existing data.
-- **Skip the review** only if every waiting commit is docs- or config-only; say so.
-- **Real findings:** fix them on `development` (a regression test per bug), commit with `fix(scope): …`, push, then continue. Skip the rest with a reason.
 
-## 2b. Release cleanup
-Before the gate, so the gate tests what actually ships: run [cleanup](../cleanup/SKILL.md) with the `release` scope over the commits waiting. It lists what the release adds or leaves behind (bad comments, debug leftovers, commented-out code, code and files these commits made unused), and asks which to clean.
-- **Cleaned:** one `chore(cleanup): …` commit per kind on `development`, pushed, then continue to the gate.
-- **Skipped or declined:** continue, and list the open items in the report.
+  Skip it only if every waiting commit is docs- or config-only; say so.
+- **Deploy audit** of `git diff main...$S`:
+  - **Env vars:** are new ones in the production env example? Are they set on the server? Does each fail at startup when missing, rather than falling back? (Grep for `env.X || '…'` / `?? '…'` on secrets, auth, CORS and URLs.)
+  - **Dependencies:** changes, and anything imported at runtime but installed only for development.
+  - **Data:** migrations and backfills, their order relative to the deploy (expand → deploy → contract), and schema or index changes to existing data.
+  - **Users and clients:** permission or plan-limit changes for existing users; removed or renamed API fields.
+  - **Infrastructure:** changes to Dockerfiles, compose files, manifests or charts, ports, health checks and resources.
+  - **Outside code:** vendor dashboards, prices, app settings, DNS, compliance items.
+  - **Rollback:** how to undo this release (redeploy the previous image or commit; revert the merge). Flag anything one-way: migrations that can't be reversed, data backfills, external side effects.
+
+With Orca, start both from one shell command, then go on with §3; Orca wakes you as each reports.
+
+## 3. Release cleanup
+While the checks run: [cleanup](../cleanup/SKILL.md) with the `release` scope over the commits waiting. It lists what the release adds or leaves behind (bad comments, debug leftovers, commented-out code, code and files these commits made unused), and asks which to clean.
+- **Cleaned:** one `chore(cleanup): …` commit per kind on `development`, pushed.
+- **Skipped or declined:** list the open items in the report.
 - **`verdict-only`:** list the candidates; change nothing.
 
-## 3. Gate
-Run every check and collect the results; don't stop at the first failure.
-1. **Code gate** ([verify.md](../engineering/references/verify.md) "Full gate"):
-   - clean install against the lockfile;
-   - typecheck;
-   - all test suites (exact counts) plus e2e for changed areas;
+## 3b. Take the findings back
+When both checks have reported, remove the read-only checkout (`git worktree remove <path>`).
+- **`verdict-only`:** list the findings and the fixes they'd need; change nothing.
+- **Keep findings you'd bet on** (confidence ≥ 80) and confirm each in the code yourself.
+- **A small, real fix** (quick-sized: a few lines, one layer, no risk surface): fix it on `development` with a regression test, run the focused test, commit `fix(scope): …`, push. The gate below tests it with everything else.
+- **Anything bigger** is a **BLOCK**: it goes through `/jod:fix` (a lane) and `/jod:land`, then `/jod:ship` again. Never build a feature-sized fix inside a release.
+- Deploy-audit items that are steps, not bugs (set an env var, run a migration), go into the runbook.
+- **What the checks didn't see:** the cleanup and fix commits made since `$S`. Review and deploy-audit `git diff $S..development` yourself, with the same lists (it's small: deletions, a dependency removed, a fix or two), before the gate.
+
+## 4. Gate, in one clean checkout
+Everything heavy runs once, in one place, holding the heavy-run lock ([processes.md](../engineering/references/processes.md) §4), one check after another; refresh the lock's `owner` time before each step, so a long gate doesn't look stale to other sessions. Collect every result; don't stop at the first failure.
+1. **Clean checkout:** `git worktree add --detach <system temp>/jod-ship-<short sha> development` (detached: the main checkout already has `development` checked out, and git won't check out one branch twice), then the frozen install there, once. Both checks below use this checkout and this install: it catches files missing from git and builds that only work on your machine, without installing twice.
+2. **Code gate** ([verify.md](../engineering/references/verify.md) "Full gate"), in the clean checkout:
+   - typecheck everything;
+   - all test suites (exact counts, workers capped at half the cores) plus e2e for changed areas;
    - production builds;
    - lint of the changed files.
-2. **Production check** ([verify.md](../engineering/references/verify.md) "Production check"): build and run the release **the way the profile says production runs it** (direct process, Docker Compose, Kubernetes, serverless…), from a clean checkout, with production-like config. Smoke-test it, then tear it down. This runs locally only; it never deploys anything.
-3. **Deploy audit** of `git diff main...development`:
-   - **Env vars:** are new ones in the production env example? Are they set on the server? Does each fail at startup when missing, rather than falling back? (Grep for `env.X || '…'` / `?? '…'` on secrets, auth, CORS and URLs.)
-   - **Dependencies:** changes, and anything imported at runtime but installed only for development.
-   - **Data:** migrations and backfills, their order relative to the deploy (expand → deploy → contract), and schema or index changes to existing data.
-   - **Users and clients:** permission or plan-limit changes for existing users; removed or renamed API fields.
-   - **Infrastructure:** changes to Dockerfiles, compose files, manifests or charts, ports, health checks and resources.
-   - **Outside code:** vendor dashboards, prices, app settings, DNS, compliance items.
-   - **Rollback:** how to undo this release (redeploy the previous image or commit; revert the merge). Flag anything one-way: migrations that can't be reversed, data backfills, external side effects.
+3. **Production check** ([verify.md](../engineering/references/verify.md) "Production check"), from the same checkout and its production build: run the release **the way the profile says production runs it** (direct process, Docker Compose, Kubernetes, serverless…), with production-like config. Register what you start, smoke-test it, tear it down ([processes.md](../engineering/references/processes.md) §2). This runs locally only; it never deploys anything.
+4. **Clean up:** stop everything the gate started, remove the clean checkout (`git worktree remove --force <path>`: it holds only build output), release the lock.
 
 **Verdict:** a table of each check → pass/fail (with counts, or the first error), then **RELEASE** or **BLOCK**.
 - A production check that couldn't run (no Docker, no cluster access) counts as **BLOCK**. State exactly what wasn't verified; the user may accept the risk explicitly.
 - On BLOCK: list the fixes needed, offer `/jod:fix`, and stop.
 
-## 4. Release (on RELEASE, unless `verdict-only`)
+## 5. Release (on RELEASE, unless `verdict-only`)
 If pushing `main` deploys (per the profile), first show the commits, the deploy audit and the post-deploy steps, and ask "Release to production now?". Proceed only on a yes. Otherwise, running `/jod:ship` is the go-ahead.
 
 ```
@@ -76,10 +88,12 @@ git checkout development
 Report as a release verdict and runbook ([report.md](../engineering/references/report.md) → `/jod:ship`):
 - **Heading:** released, with the merge `hash`, or blocked.
 - **Gate:** a table of check → result with counts, including the production check (the runtime, what was started, and the smoke results).
+- **Checks:** who ran the release review and the deploy audit, and what each found.
 - **Review:** findings fixed or skipped, one line each.
 - **Release cleanup:** what was cleaned (lines, per kind) and what was left open.
 - **After deploy:** numbered steps in order (migrations, env vars, settings).
 - **Rollback:** how to undo the release, and anything one-way.
 - **Verify in production:** per change, how to see it works and what a failure looks like.
+- **Processes:** `0 left running`, and the clean checkout removed.
 - **Cleanup:** the cleanup reminder line, if cleanup is due ([cleanup](../cleanup/SKILL.md) §5).
 - **Next:** deploy, and confirm you're back on `development`.

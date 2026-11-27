@@ -29,8 +29,8 @@ Every jod command starts by reading `~/.jod/processes.json`. For each entry:
 
 ## 4. One heavy run at a time
 Heavy runs are: full test suites, the full gate, production builds, container image builds, e2e suites. Two at once (another session, another worktree, another repo) make the machine unusable and both slower.
-- **Take the lock:** `mkdir ~/.jod/heavy.lock`. Creating a folder is atomic on every OS, so only one session gets it. Write `owner` inside: the command, the repo, the time.
-- **Lock taken:** read its `owner`. If it's younger than about an hour, don't start a second heavy run: do the light work that's left first, then try again; if it's still taken, say what holds it and ask the user whether to wait or go ahead. Never wait in a sleep or polling loop. Older than that, or its owner says it finished: it's stale; remove it and take it.
+- **Take the lock:** `mkdir ~/.jod/heavy.lock`. Creating a folder is atomic on every OS, so only one session gets it. Write `owner` inside: the command, the repo, the time. A long run (the ship gate) rewrites `owner` with a fresh time before each step.
+- **Lock taken:** read its `owner`. If its time is younger than about an hour (the holder refreshes it as it goes), don't start a second heavy run: do the light work that's left first, then try again; if it's still taken, say what holds it and ask the user whether to wait or go ahead. Never wait in a sleep or polling loop. Older than that, or its owner says it finished: it's stale; remove it and take it.
 - **Release it** as soon as the run ends, pass or fail: `rm -rf ~/.jod/heavy.lock` (PowerShell: `Remove-Item -Recurse -Force ~/.jod/heavy.lock`).
 - Focused and related test runs, one-shot typechecks and lint of changed files are not heavy and don't take the lock.
 

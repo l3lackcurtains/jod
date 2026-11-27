@@ -61,7 +61,7 @@ Once, after the last merge, in the main checkout ([verify.md](../jod-engineering
 ## 6. Push and clean up
 - Push `development` unless `no-push`. Never force-push, never open a PR. **Never touch `main` here.**
 - For every landed lane: stop anything registered for its worktree ([processes.md](../jod-engineering/references/processes.md) §2), remove its worktree and branch the runner's way, then delete its plan.
-- **Waiting lanes:** if plans are `planned` (they waited for a free slot), open the oldest now ([lanes.md](../jod-engineering/references/lanes.md) §4, steps 3–4), up to `Parallel tasks`.
+- **Waiting lanes:** if plans are `planned` (they waited for a free slot), open the oldest now ([lanes.md](../jod-engineering/references/lanes.md) §4, steps 3–5), up to `Parallel tasks`.
 - Delete in-place plans whose work is now committed, and `.claude/plans/` if it's empty.
 - Every process you started is stopped ([processes.md](../jod-engineering/references/processes.md) §2).
 

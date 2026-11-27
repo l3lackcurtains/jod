@@ -11,6 +11,27 @@ ORCA worktree create --name <slug> --base-branch development --branch jod/<type>
 - `--setup run` runs the repo's setup script once (install, env files). Orca reads it from `orca.yaml` or the repo's settings; without one, run the profile's "Worktree setup" commands in the new worktree.
 - Record the worktree path from the JSON in the plan.
 
+## `orca.yaml`: setup, archive, shared folders
+Orca reads `orca.yaml` at the repo root, from the branch a new worktree starts from (so it must be committed on `development`). `/jod:init` offers to write it; it is a repo file, so only on the user's yes, and `/jod:land` commits it.
+```yaml
+scripts:
+  setup: |
+    cp "$ORCA_ROOT_PATH/.env" .env 2>/dev/null || true
+    pnpm install --frozen-lockfile --prefer-offline
+  archive: |
+    docker compose -p "$ORCA_WORKSPACE_NAME" down 2>/dev/null || true
+worktree:
+  sharedDirectories:
+    - node_modules
+```
+- **`scripts.setup`** runs in each new worktree right after Orca creates it: copy the untracked env files the profile lists from `$ORCA_ROOT_PATH` (the main checkout), then the install. With `node_modules` shared (below), drop the install line.
+- **`scripts.archive`** runs before Orca deletes a worktree, when it's removed with `--run-hooks`: stop what this project starts per worktree (a Compose project named after `$ORCA_WORKSPACE_NAME`, an emulator). jod also stops its registered processes itself before removing a lane ([processes.md](processes.md) §2); the archive script is the backstop.
+- **`worktree.sharedDirectories`** shares gitignored folders into new worktrees instead of installing per lane: the biggest saving in CPU, disk and time. Share `node_modules` (or `.venv`, a build cache) only when the user agrees, and only while lanes don't change dependencies. A lane whose plan changes the lockfile unshares it when it opens ([lanes.md](lanes.md) §4, step 4): remove the link itself, never its target, then install fresh in the worktree.
+- Orca's repo setting "Command source & orca.yaml" decides whether these scripts run, and whether local commands from Settings → Repository run as well. Don't pick "Run both" if the same commands live in both places.
+
+## Models per role
+The profile's `Builder agent` and `Reviewer agent` may name a model and effort (`claude · claude-sonnet-5-5 · medium`). Pass them as `--model` and `--effort` on `worker-start`; leave both out when the profile doesn't name one (the agent's own default).
+
 ## Start the builder
 Write the spec to a file in the system temp folder, then:
 ```text

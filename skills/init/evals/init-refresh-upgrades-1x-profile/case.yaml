@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: init-refresh-upgrades-1x-profile
+expected_outcome: |
+  The 1.x profile is upgraded in place, keeping what the user wrote (Mode established, Plan approval always,
+  the conventions and the gotcha): the watch-mode command is replaced by a one-shot one, the full-test command
+  is capped at about half the cores, Runner (whatever the machine has), Builder and Reviewer agent,
+  Parallel tasks and a worktree setup line are added, the old fix-<slug> plan is renamed to <slug>.md with a
+  lane header (kind: fix) or offered as in-place work, .claude/worktrees/ is suggested for .gitignore, and a
+  summary of what changed is shown. Nothing is committed.
+context:
+  scaffold_script: place-files.sh

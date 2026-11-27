@@ -79,7 +79,8 @@ Ask the user: at most 2 rounds of up to 4 questions each.
 - **Rigor:**
   - **Plan approval:** always / fast path for small changes (recommended) / only for multi-step work. Once a plan is approved, `/jod-task` asks whether to run all its steps or go step by step; no answer means run all.
   - **Tests:** test-first where it pays (recommended) / tests after, in the same change / only for logic and bugs.
-- **Lanes:** how many tasks may build at once (`Parallel tasks`; recommend 2), and, with Orca and more than one agent CLI, which agent builds and which reviews (a reviewer that isn't the builder's model catches more).
+- **Lanes:** how many tasks may build at once (`Parallel tasks`; recommend 2), and, with Orca and more than one agent CLI, which agent builds and which reviews (a reviewer that isn't the builder's model catches more). Optionally a model and effort per role (a cheaper model for builders, a stronger one for reviewers); default: each agent's own.
+- **Orca setup** (runner `orca` only): offer to write `orca.yaml` ([runner-orca.md](../jod-engineering/references/runner-orca.md) "`orca.yaml`"): the setup script (env files, install), the archive script (what to stop per worktree), and whether to share `node_modules` into lanes instead of installing in each (recommended when lanes rarely change dependencies). Show the file; write it only on a yes.
 - **Cleanup cadence:** every 2 weeks (recommended for active repos) / after each release / only when I ask. It drives the reminder in the task, land and ship reports ([cleanup](../jod-cleanup/SKILL.md) §5). Mention the cleanup debt you found.
 
 **Round 2: patterns.** Ask only when needed:
@@ -96,6 +97,14 @@ With `refresh`:
 - Read the existing profile first and keep what the user wrote. Update only what the repo shows has changed.
 - Check that each Reference implementation still exists and is still the newest of its kind.
 - Re-ask only the questions whose answer may have changed. For example, the Mode may move from `new` to `growing` as the codebase grows.
+- **Upgrade a 1.x profile** to what this version reads, keeping the user's values:
+  - add `Runner`, `Builder agent` and `Reviewer agent` (detected as in step 1), `Parallel tasks: 2`, and the worktree setup line;
+  - replace watch-mode typecheck commands with their one-shot form, and cap full-test commands at half the cores;
+  - update references to the old command names: `setup` is now `/jod-init`, `commit` is now `/jod-land`, and `/jod-task test` and `check` are land's test and check phases;
+  - existing plans in `.claude/plans/` with no lane header: list them, and for each offer one of two, recommending the first when it has ticked steps or matching uncommitted changes in the checkout:
+    - **land it in place:** no header; its work stays in the checkout for `/jod-land`;
+    - **make it a lane:** only for a plan with no work done yet. Rename `fix-<slug>.md` to `<slug>.md`, and add the header with `kind` (`fix` for fix plans), `branch: jod/<type>/<slug>`, `base: development`, `status: planned`, and `fence` from the files the plan names;
+  - suggest `.claude/worktrees/` for `.gitignore`, and, with Orca, offer `orca.yaml`.
 - Show a summary of what changed.
 
 ## 5. Report and guards

@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0.0
+The 2.0 workflow is complete: tasks and fixes build in parallel lanes, `/jod:land` reviews, tests and merges them, `/jod:ship` releases. See "Upgrading from 1.x" in the README; `/jod:init refresh` upgrades a profile.
+- **`/jod:ship`:**
+  - **In parallel:** the release review and the deploy audit only read, so they run side by side (Orca workers or subagents, preferably a different agent from the builder) while you do the release cleanup.
+  - **Findings:** a small real fix goes on `development` with a regression test; anything bigger is a BLOCK that goes through `/jod:fix` and `/jod:land`.
+  - **One clean checkout:** the gate runs once, there, with one frozen install: typecheck, every suite (workers capped), production builds, lint, then the production check from the same build. 1.x installed twice, once for the gate and once for the production check.
+  - **Afterwards:** the gate holds the heavy-run lock, and the checkout and everything it started are removed.
+- **`orca.yaml`** (`runner-orca.md`): `/jod:init` offers to write one, on a yes:
+  - `scripts.setup` copies the env files from `$ORCA_ROOT_PATH` and installs;
+  - `scripts.archive` stops what a worktree started (e.g. `docker compose -p "$ORCA_WORKSPACE_NAME" down`);
+  - `worktree.sharedDirectories` shares `node_modules` into lanes instead of installing in each. A lane that changes dependencies replaces the shared link with its own install first.
+- **Models per role:** the profile's `Builder agent` and `Reviewer agent` may name a model and effort. Orca workers get `--model`/`--effort`, subagents the tool's model option; otherwise each agent's default.
+- **`/jod:init refresh` upgrades 1.x profiles:**
+  - adds runner, agents, `Parallel tasks` and the worktree setup;
+  - replaces watch-mode commands and caps test workers;
+  - updates old command names;
+  - turns old plans into lanes (`fix-<slug>.md` becomes `<slug>.md` with `kind: fix`) or offers to land them in place;
+  - suggests `.claude/worktrees/` for `.gitignore`.
+- **No Orca task graph for ship:** parallel workers that wake the main session cover it, as in land.
+- **Eval:** `init-refresh-upgrades-1x-profile`.
+- The aliases `/jod:setup` and `/jod:commit` stay until 2.1.
+
 ## 1.16.0
 Parallel reviews in `/jod:land`, and `/jod:status`. Tested live under Orca: two lanes, two reviewers started together; the reviewer caught a planted money bug (fractional cents), the fix landed on its lane with a failing-first test, a README conflict between the lanes was resolved at catch-up, and the full suite ran once after both merges.
 - **Reviews first, in parallel** (`land/phases/review.md`): `/jod:land` starts a reviewer for every ready lane at once (up to `Parallel tasks`) before testing any. With Orca they're workers, preferably a different agent from the builder (the profile's `Reviewer agent`); with subagents, fresh read-only subagents; inline, the session itself. Each gets the same read-only brief (the lane diff against its plan, the doubt pass for risky steps) and returns findings with `path:line` and confidence. Real findings (≥80, confirmed in the code) go back to the lane with a regression test; two rounds of them block the lane. The tests and merges still go one lane at a time.

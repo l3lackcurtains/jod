@@ -32,7 +32,7 @@ Full suites, production builds and e2e are heavy runs: take the machine-wide loc
 
 ## Full gate (`/jod:ship`)
 Run every check and collect the results; don't stop at the first failure:
-- **Clean install** against the lockfile (frozen).
+- **Clean install** against the lockfile (frozen), once, in the clean checkout the production check also uses ([ship](../../ship/SKILL.md) §4).
 - **Typecheck everything.**
 - **All test suites,** with exact counts, plus e2e for the areas changed since the release branch.
 - **Production builds** of every app. They catch errors the typecheck and dev server miss: server/client boundaries, prerender, bundling.
@@ -44,7 +44,7 @@ Run long commands in the background with generous timeouts, holding the heavy-ru
 **Goal:** prove the release starts and serves the way production runs it, not just that it compiles. The runtime and commands come from the profile's "Production" section. Run everything locally, and never against production systems.
 
 ### In every runtime
-1. **Clean checkout.** `git worktree add <tmp> development`, then a frozen install and the production build there. This catches files missing from git and builds that only work on your machine. Remove the worktree at the end.
+1. **Clean checkout.** The gate's clean checkout (`git worktree add --detach <tmp> development`, its frozen install and production build): don't install or re-run the app build. Container images are still built (`--build`, "build each image" below). It catches files missing from git and builds that only work on your machine. Removed at the end of the gate.
 2. **Production-like config.** Start from the production env example. Use safe dummy secrets and local services, set `NODE_ENV=production` (or the stack's equivalent), and leave out dev-only overrides.
    - Every env var the code reads must exist in the example.
    - A missing required variable must stop startup with a clear error.
