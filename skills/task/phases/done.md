@@ -15,7 +15,7 @@ No "check pending" may be left; the last step's check covered them.
    - a bug came from a rule the code doesn't show.
 
    If the same rule was broken twice, propose a hook instead. Show the diff to the profile, and apply it only on the user's yes.
-5. **Close the plan:** if it was saved, tick the last step and mark it done. Keep the file for `/jod:commit`, which deletes it.
+5. **Close the plan:** if it was saved, tick the last step and mark it done. Keep the file for `/jod:land`, which deletes it.
 6. **Report** as a feature summary ([report.md](../../engineering/references/report.md) → `/jod:task` done):
    - **Heading:** what the user now has, plus one sentence.
    - **Coverage:** the impact map as a table of surface → what changed → status (done / n/a / left, and why).
@@ -24,4 +24,4 @@ No "check pending" may be left; the last step's check covered them.
    - **Noticed, not done:** things outside scope, worth a later task.
    - **Needs you:** env vars, migrations or backfills to run, vendor settings, deploy timing.
    - **Cleanup:** the cleanup reminder line, if cleanup is due ([cleanup](../../cleanup/SKILL.md) §5).
-   - **Next:** `/jod:commit` (not committed yet).
+   - **Next:** `/jod:land` (not committed yet).

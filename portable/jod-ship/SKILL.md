@@ -8,16 +8,17 @@ disable-model-invocation: true
 
 Options: from the request (`verdict-only` = run the review and the checks, report, don't merge)
 
-Step 2 of 2. `/jod-commit` (step 1) reviews work and commits it to `development`; `/jod-ship` releases `development` to `main`. **This is the only place `main` is touched.** No PRs, no other branches into `main`. The branch names, how production runs, and whether pushing `main` deploys all come from `.claude/jod.md` (defaults: `development` → `main`).
+Step 2 of 2. `/jod-land` (step 1) reviews work and commits it to `development`; `/jod-ship` releases `development` to `main`. **This is the only place `main` is touched.** No PRs, no other branches into `main`. The branch names, how production runs, and whether pushing `main` deploys all come from `.claude/jod.md` (defaults: `development` → `main`).
 
 ## Context
 - Branch: run `git branch --show-current`
 - Status: run `git status --short || true`
 - Waiting for main: run `git log --oneline main..development 2>/dev/null | head -40 || true`
+- Left running by jod: run `cat ~/.jod/processes.json 2>/dev/null || echo "none"`
 
 ## 1. Preconditions
-- **Branch:** you must be on `development`. On any other branch, stop: side branches go into `development` first (`/jod-commit` does that).
-- **Uncommitted changes:** stop and say "run `/jod-commit` first". Don't commit them here.
+- **Branch:** you must be on `development`. On any other branch, stop: side branches go into `development` first (`/jod-land` does that).
+- **Uncommitted changes:** stop and say "run `/jod-land` first". Don't commit them here.
 - **In sync:** run `git fetch`. `development` must be pushed and level with `origin/development`. `main` must not have commits that `development` lacks, apart from earlier release merges (`git log --no-merges development..origin/main` must be empty). If it has any, stop and report them: someone touched `main` directly.
 - **Something to ship:** if nothing is waiting (`git log main..development`), say so and stop.
 

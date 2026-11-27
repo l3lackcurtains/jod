@@ -7,6 +7,7 @@ Each command reports in the shape that fits its job: a bug fix reads like an inc
 - **Exact facts:** counts as numbers (`312 passed`, not "all tests pass"), files as `path:line`, commits as `` `abc1234` subject``.
 - **Tables** only where items compare across the same columns (checks, findings, commits). Short bullets everywhere else. Leave out empty sections; never write "None".
 - **Short:** say what was done and what it means. Don't restate the plan or narrate the steps.
+- **Processes:** a command that started a dev server, container or production-like run adds `Processes: 0 left running` before `Next:`, or names each one still up, why, and the command that stops it ([processes.md](processes.md) §2).
 - **End with one `Next:`** line: the single command or decision that comes next.
 
 ## Per command
@@ -36,7 +37,7 @@ Admins and accountants can export the invoice list as CSV, streamed and capped a
 **Proof:** api 312 passed · web 88 passed · checked live as admin (works) and viewer (403)
 **Fixed on the way:** the export ignored the tenant filter on archived invoices (+ regression test)
 **Noticed, not done:** `orders-table.tsx` duplicates the date formatter
-**Next:** `/jod:commit`
+**Next:** `/jod:land`
 ```
 
 ### `/jod:cleanup`: a cleanup log
@@ -53,7 +54,7 @@ What left the codebase, what stayed and why, and the proof nothing changed:
 
 **Proof:** api 1,498 → 1,481 passed (17 tests of removed code) · tsc ok · web build ok
 **Profile:** Last cleanup 2026-11-15 · Keep + `scripts/backfill-*`
-**Next:** `/jod:commit` (one commit per kind)
+**Next:** `/jod:land` (one commit per kind)
 ```
 
 ### `/jod:fix`: an incident note
@@ -65,10 +66,10 @@ A story in order, so the cause is clear:
 **Fix:** sync walks every post with comments enabled, paged.
 **Same bug elsewhere:** Threads sync had the same window, fixed. Mastodon is fine (it uses notifications).
 **Proof:** regression test fails without the fix · api 1,095 passed · checked live: 3 missing replies appear
-**Next:** `/jod:commit`
+**Next:** `/jod:land`
 ```
 
-### `/jod:commit`: a commit log
+### `/jod:land`: a commit log
 Short. The commits are the content:
 ```markdown
 ## ✅ Committed and pushed to development
@@ -102,7 +103,7 @@ The verdict and gate first; then the steps a human follows after the merge:
 **Next:** deploy · back on `development`
 ```
 
-### `/jod:setup`: a profile summary
+### `/jod:init`: a profile summary
 What jod learned, what you decided, and what's left to confirm:
 ```markdown
 ## ✅ Profile written · `.claude/jod.md`

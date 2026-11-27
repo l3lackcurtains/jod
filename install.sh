@@ -69,4 +69,4 @@ for t in "${expanded[@]}"; do
   done
   echo "jod: installed $(ls -d "$src"/jod-* | wc -l | tr -d ' ') skills → $dest"
 done
-echo "jod: next, run /jod-setup (or ask your agent to use the jod-setup skill) in your repo."
+echo "jod: next, run /jod-init (or ask your agent to use the jod-init skill) in your repo."

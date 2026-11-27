@@ -1,6 +1,6 @@
 # Doubt a risky step
 
-Not a review: the review of the whole change is `/jod:commit`'s job. This is one quick question while it's still cheap to change course: is this step's risky decision wrong? Later steps build on it, so a mistake found only at commit means redoing them.
+Not a review: the review of the whole change is `/jod:land`'s job. This is one quick question while it's still cheap to change course: is this step's risky decision wrong? Later steps build on it, so a mistake found only at commit means redoing them.
 
 A step gets one doubt pass, after its tests pass, when it:
 - touches a HIGH file (the profile's High-risk areas, or the list in [engineering/review.md](../../engineering/references/review.md) §1);

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.14.0
+- **Renamed commands:** `/jod:setup` is now `/jod:init` (the word `git init` and Claude Code's `/init` use), and `/jod:commit` is now `/jod:land` (it reviews, verifies and lands work on `development`; in 2.0 it lands task branches). The old names stay as aliases that say so and run the new command, until 2.1. Portable skills follow: `jod-init`, `jod-land`.
+- **Process budget** (`engineering/references/processes.md`), so jod doesn't slow the machine it runs on:
+  - no watchers, and no background command without an end;
+  - every dev server, container or production-like run jod starts is registered in `~/.jod/processes.json` with how to check and stop it, stopped before the report, and every report says `Processes: 0 left running` or names what's left;
+  - every command sweeps the registry first and offers to stop leftovers from earlier sessions;
+  - full suites, the full gate, production and image builds and e2e take a machine-wide lock (`~/.jod/heavy.lock`), so only one heavy run happens at a time across sessions, worktrees and repos;
+  - test workers are capped at about half the cores; `/jod:init` records the capped commands and a `Parallel tasks` limit (default 2), and `refresh` adds the cap to existing profiles.
+- **Release lint** in `scripts/build-portable.mjs` (and CI): `plugin.json`, the README version badge and the newest CHANGELOG entry must agree (the badge had drifted to 1.11.2), and renamed commands may appear only in the CHANGELOG and their alias skills.
+- **Evals:** task, fix and engineering cases check that no watcher was started and nothing was left running; the init case checks the capped test command and the `Parallel tasks` line.
+
+## 1.13.1
+- **No background watchers:** 1.13 started a watch-mode typecheck (`tsc --watch`, `cargo watch`) in the background per package. Nothing reliably stopped it, so watchers piled up across tasks, packages and fresh sessions and recompiled on every save, checkout and install, pegging developers' CPUs. `verify.md` now runs the incremental typecheck once per step and forbids watch-mode processes; setup records only incremental commands, and `/jod:setup refresh` replaces watch commands in existing profiles. To clean up a machine now: `pkill -f "tsc.*--watch"` (Windows: `Get-CimInstance Win32_Process | ? CommandLine -match 'tsc.*--watch' | % { Stop-Process -Id $_.ProcessId }`).
+
 ## 1.13.0
 Faster `/jod:task`, from measuring three real sessions (where the time went: test runs, scripted edits, full typechecks, browser clicking, rebuilds) and from how superpowers, compound-engineering, BMAD and gstack keep their loops fast.
 - **Quick lane:** `/jod:task` sizes the task once, up front. About 3 files, one code layer and no risk surface (schema, contract, permissions, money, auth, deleting data) gets a 3-line plan, no question, no plan file, no impact table, one related-tests run and a short done report. It escalates to the full loop the moment it grows. Proof stays: a test that failed first, and a run you saw pass.

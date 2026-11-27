@@ -14,17 +14,19 @@ The commands come from the profile (`.claude/jod.md` → "Verify commands"). Wit
 ## Typecheck fast
 A full typecheck of a big project takes about a minute, and re-running it after every edit was the second-largest cost in real sessions. So:
 - **Once per step,** after its edits, not after each edit. While writing, the focused test is the feedback loop.
-- **Watch mode when the tool allows it:** start the profile's watch typecheck once in the background (e.g. `tsc --noEmit --watch --preserveWatchOutput`, `cargo watch -x check`) and read its latest output after the step's edits, instead of starting a cold compile. Stop it when the task ends.
-- **Otherwise incremental:** `tsc --noEmit --incremental` (or `tsc -b` for project references), `mypy` with its cache, `go vet` on the touched packages. Only the touched package, unless the change crosses packages.
+- **Incremental, run once and exit:** `tsc --noEmit --incremental` (or `tsc -b` for project references), `mypy` with its cache, `go vet` on the touched packages. Only the touched package, unless the change crosses packages.
+- **Never a watcher** ([processes.md](processes.md) §1): no `tsc --watch`, `cargo watch`, `nodemon` or test watch mode. If the profile lists a watch command, run its one-shot form and propose fixing the profile.
 
-## Per change (`/jod:task test`, `/jod:commit`)
+Full suites, production builds and e2e are heavy runs: take the machine-wide lock first and cap the test workers ([processes.md](processes.md) §4–§5).
+
+## Per change (`/jod:task test`, `/jod:land`)
 1. **Work out what you touched.** List the touched packages or apps from `git status --short` and `git diff --stat`.
 2. **Build what depends on it.** Rebuild shared or generated code first (shared packages, OpenAPI/GraphQL codegen, ORM clients) when its source changed.
 3. **Check each touched package.** For each:
    - typecheck or compile (the fast way, above);
    - run the related tests.
 
-   Run the full suite of each touched package **once**: in `/jod:task done`, or in `/jod:commit` if `done` didn't already run it on this exact diff in this session. Not on every step.
+   Run the full suite of each touched package **once**: in `/jod:task done`, or in `/jod:land` if `done` didn't already run it on this exact diff in this session. Not on every step.
 4. **Lint only the files you changed**, without auto-fix. Fix only the errors on lines you changed; errors on other lines were already there.
 5. **On failure, fix the cause, not the test.** Change a test only when it encodes behaviour the change intentionally replaces, and say so.
 
@@ -36,7 +38,7 @@ Run every check and collect the results; don't stop at the first failure:
 - **Production builds** of every app. They catch errors the typecheck and dev server miss: server/client boundaries, prerender, bundling.
 - **Lint** of the files changed since the release branch.
 
-Run long commands in the background with generous timeouts.
+Run long commands in the background with generous timeouts, holding the heavy-run lock, one at a time ([processes.md](processes.md) §4).
 
 ## Production check (`/jod:ship`)
 **Goal:** prove the release starts and serves the way production runs it, not just that it compiles. The runtime and commands come from the profile's "Production" section. Run everything locally, and never against production systems.
@@ -47,7 +49,7 @@ Run long commands in the background with generous timeouts.
    - Every env var the code reads must exist in the example.
    - A missing required variable must stop startup with a clear error.
 3. **Migrations.** Run them on a fresh local database, and check they're safe to re-run. If the deploy order matters (expand → deploy → contract), say so in the report.
-4. **Start, smoke, stop.** Start it exactly as production does (see below), then:
+4. **Start, smoke, stop.** Register what you start before starting it, and stop it before the report ([processes.md](processes.md) §2). Start it exactly as production does (see below), then:
    - wait for the health or readiness check;
    - hit the health endpoint, plus one real request per area changed in this release;
    - read the logs for errors or warnings in the first ~30 seconds;

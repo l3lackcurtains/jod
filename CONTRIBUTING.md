@@ -22,7 +22,7 @@ skills/<name>/
 ├── SKILL.md      the entry point: frontmatter (name = folder, description = when to use it) and the workflow, under 500 lines
 ├── references/   guides read only when a step needs them (engineering's principles, review, verify…)
 ├── phases/       task only: one file per phase, read when that phase runs
-├── assets/       files copied into output, not read as instructions (setup's profile template)
+├── assets/       files copied into output, not read as instructions (init's profile template)
 └── evals/        test cases for developing the skill; never shipped to users
 ```
 - **The description is the trigger.** For `engineering` (the only skill Claude loads on its own) it decides when the standards apply: what it does and when to use it come first, within 1024 characters. The commands set `disable-model-invocation`, so their description is just what the `/` menu shows.
@@ -34,14 +34,14 @@ skills/<name>/
 2. **Run the evals** for the skills you touched. Each case in `skills/<name>/evals/<case>/` has a prompt, a fixture repo (`files/`, scaffolded as a git repo on `development` by `place-files.sh`) and one grader per checked behaviour. Either:
    - from `skills/<name>/`: `claude plugin eval . --scaffold --allow-tools Write,Edit,Bash` (runs each case with and without the skill; billed model runs), or
    - ask Claude to "use skill-creator to run jod's <name> evals", which also opens a side-by-side viewer for your review.
-3. **A drift report becomes a case.** When jod lets Claude go off track, add a case that reproduces it before changing the guide, and watch it fail then pass. `commit` and `ship` have no cases because they push and merge.
+3. **A drift report becomes a case.** When jod lets Claude go off track, add a case that reproduces it before changing the guide, and watch it fail then pass. `land` and `ship` have no cases because they push and merge.
 4. **Try it for real:**
    ```
    claude plugin validate .
    /plugin marketplace add ./path/to/your/jod-clone
    /plugin install jod@jod
    ```
-   Then run `/jod:setup` and a small `/jod:task` in a real repo, and describe what changed (and the eval results) in the PR.
+   Then run `/jod:init` and a small `/jod:task` in a real repo, and describe what changed (and the eval results) in the PR.
 
 ## Releasing
 Bump `version` in `.claude-plugin/plugin.json`, add a `CHANGELOG.md` entry, then tag `vX.Y.Z`.

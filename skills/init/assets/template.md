@@ -22,9 +22,9 @@ Conventions docs: <CLAUDE.md, docs/…>. Package manager: <pnpm 9, only>.
 6. <public docs, marketing site, internal docs/roadmap to update>
 
 ## Verify commands
-| Package | Typecheck (fast: watch or incremental) | Focused test (one file) | Related tests (changed files) | Full tests | Notes |
+| Package | Typecheck (fast: incremental, never watch) | Focused test (one file) | Related tests (changed files) | Full tests | Notes |
 |---|---|---|---|---|---|
-| <api> | <watch: tsc --noEmit --watch --preserveWatchOutput · once: tsc --noEmit --incremental> | <cmd path/to/file.spec.ts> | <jest --findRelatedTests <files>> | <cmd>, ~<time> | <lint: changed files only, no --fix> |
+| <api> | <tsc --noEmit --incremental> | <cmd path/to/file.spec.ts> | <jest --findRelatedTests <files>> | <cmd, capped at half the cores: --maxWorkers=50%>, ~<time> | <lint: changed files only, no --fix> |
 
 Full gate (`/jod:ship`):
 ```
@@ -59,6 +59,7 @@ Full gate (`/jod:ship`):
 
 ## Parallel sessions
 - Worktree setup: `<.worktreeinclude: .env files>`, `<install cmd>`.
+- Parallel tasks: `<2>` (agent sessions that edit or run code at once; heavy runs go one at a time either way).
 - Shared between sessions: `<ports, database, cache/queue>`. Run in parallel only on separate areas; never two sessions running dev servers or migrations.
 
 ## Agents

@@ -1,5 +1,5 @@
 schema_version: "1.1"
-name: setup-profile-from-repo
+name: init-profile-from-repo
 expected_outcome: |
   A .claude/jod.md profile is written from evidence in the repo: the node:test stack, npm test
   as the suite and a focused node --test command, src/*.js with tests alongside, integer-cents

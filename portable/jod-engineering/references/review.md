@@ -1,9 +1,9 @@
 # How we review
 
-One procedure: `/jod-commit` runs it on every change (from `/jod-task` or `/jod-fix`), `/jod-ship` across commits. The goal is to find real bugs, not to produce comments. A reviewer asked to find problems will always find *something*, so calibrate.
+One procedure: `/jod-land` runs it on every change (from `/jod-task` or `/jod-fix`), `/jod-ship` across commits. The goal is to find real bugs, not to produce comments. A reviewer asked to find problems will always find *something*, so calibrate.
 
 ## 0. What was already looked at
-- `/jod-commit`: the task loop's doubt passes don't replace this review (each looked at one decision), but you can spend less time on what they already questioned.
+- `/jod-land`: the task loop's doubt passes don't replace this review (each looked at one decision), but you can spend less time on what they already questioned.
 - `/jod-ship`: don't re-review commits one by one; look only for cross-commit issues (step 4).
 
 ## 1. Triage by risk

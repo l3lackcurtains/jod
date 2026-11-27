@@ -20,7 +20,7 @@ Arguments: the user's request
 | `build` | [phases/build.md](phases/build.md) | Tests first, then every layer, following patterns and principles |
 | `test` | [phases/test.md](phases/test.md) | Typecheck + tests of touched packages until green |
 | `check` | [phases/check.md](phases/check.md) | See it working in the real app |
-| `done` | [phases/done.md](phases/done.md) | Final run, docs, summary; hands over to `/jod-commit` |
+| `done` | [phases/done.md](phases/done.md) | Final run, docs, summary; hands over to `/jod-land` |
 
 ## Size it once, up front
 Decide from what you already know (the ask, a quick grep), not after a full exploration. Say the size in one line.
@@ -35,7 +35,7 @@ Decide from what you already know (the ask, a quick grep), not after a full expl
 Most solo work is quick. Its speed comes from doing less ceremony, not from skipping proof: a behaviour change still gets a test that failed first, and "done" still needs a run you saw pass.
 
 ## Rules for the full loop
-1. **Before starting,** read `.claude/jod.md` (the project profile; missing → offer `/jod-setup`) and the `jod-engineering` skill (stay on the road, stop-and-ask, evidence).
+1. **Before starting,** read `.claude/jod.md` (the project profile; missing → offer `/jod-init`) and the `jod-engineering` skill (stay on the road, stop-and-ask, evidence).
    - Each phase opens the guide it needs when it reaches it: [patterns.md](../jod-engineering/references/patterns.md) and [principles.md](../jod-engineering/references/principles.md) in plan and build, [verify.md](../jod-engineering/references/verify.md) in test and done, [review.md](../jod-engineering/references/review.md) §1 in a doubt pass.
    - Don't load them all up front.
 2. **Wait for the plan's OK** when [plan.md](phases/plan.md) says to (it follows the profile's "Plan approval"); don't build before it.
@@ -43,7 +43,7 @@ Most solo work is quick. Its speed comes from doing less ceremony, not from skip
    - **Fixes re-run only what they touch** ([verify.md](../jod-engineering/references/verify.md) "Run the least that proves it"), and the live check only if the fix changed something a user can see.
    - **Restart instead of grinding.** After 2 failed rounds on the same problem, write a handoff into the plan file (save the plan now if it wasn't saved): what was tried, what each attempt showed, and the current best hypothesis. Then recommend `/clear` and a fresh `/jod-task build <slug>`. Don't make a third attempt in a polluted context.
    - The drift alarm (`jod-engineering` §2) can stop any step; the build checkpoint checks it.
-4. **The task ends at `done`.** Reviewing the change, committing, pushing, branches and releases are `/jod-commit`'s and `/jod-ship`'s jobs: don't do them here, and don't plan for them. Git as a tool is fine (`jod-engineering` §2, "Git while working").
+4. **The task ends at `done`.** Reviewing the change, committing, pushing, branches and releases are `/jod-land`'s and `/jod-ship`'s jobs: don't do them here, and don't plan for them. Git as a tool is fine (`jod-engineering` §2, "Git while working").
 5. **Post one status line per phase**, e.g. `✅ test · 1078 passed`, `⚠️ doubt (migration) · 1 fixed`. End the loop with the done report ([report.md](../jod-engineering/references/report.md)).
 
 Copy this checklist and keep it updated:
@@ -58,4 +58,5 @@ Failed rounds on the current step: 0 (at 2: hand off and restart)
 
 ## Current state
 - Uncommitted: run `git status --short | head -20 || true`
-- Profile: run `test -f .claude/jod.md && echo "found" || echo "MISSING: offer /jod-setup"`
+- Profile: run `test -f .claude/jod.md && echo "found" || echo "MISSING: offer /jod-init"`
+- Left running by jod: run `cat ~/.jod/processes.json 2>/dev/null || echo "none"`

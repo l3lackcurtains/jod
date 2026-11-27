@@ -1,11 +1,11 @@
 ---
-tags: [jod, setup]
+tags: [jod, init]
 max_turns: 30
 timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-/jod:setup
+/jod:init
 
 I will not be around to answer questions; pick the recommended options.
 

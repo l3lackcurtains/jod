@@ -18,7 +18,7 @@ Dead code, stale comments and forgotten files make every later change slower: mo
 Read `.claude/jod.md` (the profile: Hands-off, generated code, Conventions, the Cleanup section) and the comment rules in [principles.md](../jod-engineering/references/principles.md) §2.
 
 ## 1. Start clean
-- **A clean tree.** Cleanup lands as its own commits, never mixed with feature work. With uncommitted changes, stop and suggest `/jod-commit` first, or ask to limit the scope to files nobody is changing.
+- **A clean tree.** Cleanup lands as its own commits, never mixed with feature work. With uncommitted changes, stop and suggest `/jod-land` first, or ask to limit the scope to files nobody is changing.
 - **The right branch:** `development` or a side branch, never `main`.
 - **A green baseline.** Run the typecheck and tests of the packages in scope and keep the counts. On a red baseline, report it and stop: never clean on red.
 
@@ -55,7 +55,7 @@ One kind (or one area) per group, so each becomes its own commit.
 
 ## 5. Record, and remind
 - **Profile, Cleanup section:** after a whole-repo run, set `Last: <date> (<scope>)` (a `release` or single-area run doesn't reset the reminder), add the Keep entries you learned, and, if the same kind of bad comment or leftover keeps coming back, propose a Conventions line (or a hook) so new code stops adding it. Apply profile changes only on the user's yes.
-- **Reminder (the one definition):** cleanup is **due** when the profile's cadence has passed since `Last`, or when there is no `Last` and the repo has history. When it's due, the `/jod-task` done, `/jod-commit` and `/jod-ship` reports add one line before `Next:`:
+- **Reminder (the one definition):** cleanup is **due** when the profile's cadence has passed since `Last`, or when there is no `Last` and the repo has history. When it's due, the `/jod-task` done, `/jod-land` and `/jod-ship` reports add one line before `Next:`:
   `🧹 Cleanup due (last: <date or never>, every <cadence>) → /jod-cleanup`
   A reminder never runs cleanup and never blocks anything. Cadence `on request` means no reminders.
 
@@ -68,4 +68,4 @@ Report as a cleanup log ([report.md](../jod-engineering/references/report.md) �
 - **Table:** kind → removed → kept (needs you, or in use and why).
 - **Proof:** baseline vs after counts, typecheck and builds.
 - **Profile:** the new `Last` date and any Keep entries.
-- **Next:** `/jod-commit`, one commit per kind.
+- **Next:** `/jod-land`, one commit per kind.

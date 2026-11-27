@@ -112,6 +112,27 @@ for (const s of skills) {
     }
   }
 }
+
+// Release lint: one version everywhere, and no renamed command left in the docs.
+//   - plugin.json's version, the README badge and the newest CHANGELOG heading agree
+//   - renamed commands (/jod:setup → /jod:init, /jod:commit → /jod:land) appear only in the
+//     CHANGELOG (history) and in their own alias skills, which stay until 2.1
+const renamed = { setup: 'init', commit: 'land' }
+const version = JSON.parse(readFileSync(join(root, '.claude-plugin', 'plugin.json'), 'utf8')).version
+const readme = readFileSync(join(root, 'README.md'), 'utf8')
+const badge = readme.match(/badge\/version-([\d.]+)-/)?.[1]
+const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8').match(/^## (\d+\.\d+\.\d+)/m)?.[1]
+if (badge !== version) problems.push(`README.md: version badge ${badge} ≠ plugin.json ${version}`)
+if (changelog !== version) problems.push(`CHANGELOG.md: newest entry ${changelog} ≠ plugin.json ${version}`)
+const docs = [join(root, 'README.md'), join(root, 'CONTRIBUTING.md'), join(root, 'install.sh'), join(root, 'install.ps1'),
+  ...walk(join(root, 'examples')), ...skills.filter((s) => !(s in renamed)).flatMap((s) => walk(join(src, s)))]
+for (const file of docs.filter((f) => /\.(md|sh|ps1|ya?ml)$/.test(f))) {
+  // a line announcing the rename ("… is now /jod:init") is allowed
+  const body = readFileSync(file, 'utf8').split('\n').filter((l) => !/ is now `?\/jod:/.test(l)).join('\n')
+  for (const [old, now] of Object.entries(renamed))
+    if (new RegExp(`/jod[:-]${old}\\b|jod-${old}\\b`).test(body)) problems.push(`${relative(root, file)}: /jod:${old} is now /jod:${now}`)
+}
+
 if (problems.length) {
   console.error('Skill problems:\n  ' + problems.join('\n  '))
   process.exit(1)

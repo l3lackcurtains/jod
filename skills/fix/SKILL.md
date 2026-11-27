@@ -14,7 +14,7 @@ Read `.claude/jod.md` (the profile) and [verify.md](../engineering/references/ve
 ## 1. Reproduce
 Pick the cheapest way that shows the bug, and record exactly what you saw:
 - **a failing test** (preferred, since it becomes the regression test);
-- **the running app,** as the role that hit the bug (check it's the current build; see the task check phase);
+- **the running app,** as the role that hit the bug (check it's the current build; see the task check phase; anything you start gets registered and stopped: [processes.md](../engineering/references/processes.md) §2);
 - **a read-only data query** (respect the profile's database rules);
 - **the pasted log** (quote the exact line).
 
@@ -23,7 +23,7 @@ A screenshot path: Read the image. Rule out environment problems first: a miscon
 ## 2. Root cause
 - **Trace backward.** Find the line that produces the bad value, then ask who called it and with what, one level at a time, until you reach where the bad value first appears. Fix it there, not where it shows.
 - **It used to work?** Find a good commit and bisect before tracing: `git bisect start <bad> <good>`, then `git bisect run <focused test or script>`, then `git bisect reset` (in a temporary worktree if the tree has uncommitted changes: `engineering` §2, "Git while working"). The first bad commit usually names the cause. Skip it when there's no known-good point or the check can't be scripted.
-- **One hypothesis at a time.** Write it down ("X because Y") and test it with the smallest change or log. Don't stack guesses. After 2 failed fixes, stop: write what you tried and learned in the chat, and question the design with the user. Only if the work will continue in a fresh session, save that note as `.claude/plans/fix-<slug>.md`; `/jod:commit` deletes it with the fix.
+- **One hypothesis at a time.** Write it down ("X because Y") and test it with the smallest change or log. Don't stack guesses. After 2 failed fixes, stop: write what you tried and learned in the chat, and question the design with the user. Only if the work will continue in a fresh session, save that note as `.claude/plans/fix-<slug>.md`; `/jod:land` deletes it with the fix.
 - **Show the evidence:** the line, the data, the query, in one or two sentences. Separate the cause from things that are merely odd.
 - **A specialist for the layer** ([agents.md](../engineering/references/agents.md)): when the bug sits in one domain an available agent knows (a query plan, a container that won't start, a native crash, a cluster probe), give it the reproduction, the exact symptom and what you've ruled out, and ask for hypotheses with evidence, not a fix. You confirm the cause yourself before §3.
 - **Money or data integrity:** check transaction boundaries, conditional updates, idempotency and rounding.
@@ -53,4 +53,4 @@ Report as an incident note ([report.md](../engineering/references/report.md) →
 - **Proof:** the regression test failing without the fix, the suite counts, and the live check.
 - **Needs you:** anything outside code (a data fix, reconnecting an account, a setting).
 - **Learn:** if the bug came from a rule the code doesn't show, propose one Gotchas line for the profile (or a hook, if the same rule was broken before). Apply it only on the user's yes.
-- **Next:** `/jod:commit` (not committed yet).
+- **Next:** `/jod:land` (not committed yet).

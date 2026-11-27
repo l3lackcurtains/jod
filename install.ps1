@@ -54,7 +54,7 @@ try {
     }
     Write-Host "jod: installed $($skills.Count) skills -> $dest"
   }
-  Write-Host 'jod: next, run /jod-setup (or ask your agent to use the jod-setup skill) in your repo.'
+  Write-Host 'jod: next, run /jod-init (or ask your agent to use the jod-init skill) in your repo.'
 } finally {
   if ($tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
