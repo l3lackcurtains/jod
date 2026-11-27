@@ -58,7 +58,7 @@ The rules below apply in every mode. In `new`, "the plan justifies it" is usuall
 - [agents.md](references/agents.md): hand a step to a specialist agent when one fits, and keep control of scope and proof.
 - [lanes.md](references/lanes.md): one task or fix per branch and worktree, built in parallel, landed by `/jod:land`; with [runner-orca.md](references/runner-orca.md) (Orca workers) and [runner-local.md](references/runner-local.md) (git worktrees with subagents, or the session itself).
 - [processes.md](references/processes.md): keep the user's machine usable: no watchers, stop everything you start, one heavy run at a time, half the cores. Every jod command starts with its sweep (§3).
-- [report.md](references/report.md): how each command reports, in the shape that fits its job (an incident note for a fix, release notes and a runbook for a ship, a commit log for a commit).
+- [report.md](references/report.md): how each command reports, in the shape that fits its job (an incident note for a fix, release notes and a runbook for a ship, a land log for `/jod:land`).
 
 ## 4. Every surface
 A change isn't done until **everything that depends on it** has changed too: every layer or surface the profile lists (API, UI, SDKs, CLI, MCP, docs, marketing site, internal docs, whatever this repo has), plus tests, fixtures, stored data and clients already in use. [impact.md](references/impact.md) says how to find them: name what changes, search the whole repo, think past the search, write the impact map, then prove coverage.

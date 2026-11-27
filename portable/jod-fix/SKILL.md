@@ -10,7 +10,7 @@ Bug report: the user's description
 
 A fix runs like [`/jod-task`](../jod-task/SKILL.md): the same sizing, lanes, runners, builders and hand-over to `/jod-land`. Only the front is different: instead of planning a feature, it proves the bug and its cause. **No fix before the root cause is shown with evidence.**
 
-Read `.claude/jod.md` (the profile), the `jod-engineering` skill, and [verify.md](../jod-engineering/references/verify.md); sweep leftover processes ([processes.md](../jod-engineering/references/processes.md) §3). Fixes follow the surrounding code's patterns ([patterns.md](../jod-engineering/references/patterns.md)): no new style or helper when one already exists. A fix slug (`.claude/plans/fix-<slug>.md` exists): resume its lane ([lanes.md](../jod-engineering/references/lanes.md) §8).
+Read `.claude/jod.md` (the profile), the `jod-engineering` skill, and [verify.md](../jod-engineering/references/verify.md); sweep leftover processes ([processes.md](../jod-engineering/references/processes.md) §3). Fixes follow the surrounding code's patterns ([patterns.md](../jod-engineering/references/patterns.md)): no new style or helper when one already exists. A plan slug (`.claude/plans/<slug>.md` with `kind: fix` exists): resume its lane from §5 ([lanes.md](../jod-engineering/references/lanes.md) §8).
 
 ## 1. Reproduce
 Diagnosis runs in the main checkout and leaves it exactly as found (`jod-engineering` §2, "Git while working"): temporary logging is reverted, bisects run in a temporary worktree. Pick the cheapest way that shows the bug, and record exactly what you saw:
@@ -40,7 +40,7 @@ Before planning, so the fix covers every place at once. If the fix changes a con
 ## 4. Size and plan
 Size it like a task ([task](../jod-task/SKILL.md) "Size it once"), counting the occurrences: **quick** (about 3 files, one layer, no risk surface) builds in place; anything else is **standard** and gets a lane, `jod/fix/<slug>`.
 - **Quick:** a 3-line plan (cause, files, the regression test) and go.
-- **Standard:** write `.claude/plans/fix-<slug>.md` in the main checkout with the lane header ([lanes.md](../jod-engineering/references/lanes.md) §3: `kind: fix`, `branch: jod/fix/<slug>`, `status: planned`, the fence = the files of the fix and of every occurrence), then: symptom, reproduction, cause with evidence, the fix, the occurrences, the regression tests, the live check for `/jod-land`. Run the overlap check (lanes.md §4.1). Show it and wait for OK when the profile's "Plan approval" says to.
+- **Standard:** write `.claude/plans/<slug>.md` in the main checkout with the lane header ([lanes.md](../jod-engineering/references/lanes.md) §3: `kind: fix`, `branch: jod/fix/<slug>`, `status: planned`, the fence = the files of the fix and of every occurrence), then: symptom, reproduction, cause with evidence, the fix, the occurrences, the regression tests, the live check for `/jod-land`. Run the overlap check (lanes.md §4.1). Show it and wait for OK when the profile's "Plan approval" says to.
 
 ## 5. Regression test, then fix
 In the lane's worktree by the lane's builder ([lanes.md](../jod-engineering/references/lanes.md) §4–§5, the runner's way), or in place for a quick fix:
@@ -49,7 +49,7 @@ In the lane's worktree by the lane's builder ([lanes.md](../jod-engineering/refe
 3. **Revert check:** undo the fix once and confirm the test goes red again; restore it.
 4. Fix each occurrence from §3 the same way, each with its test.
 5. In a lane, commit: the fix and its test together, each occurrence group as its own commit, in the repo's style (`fix(scope): …`). Run the build checkpoint (drift alarm) before each commit.
-6. **Two failed fixes:** stop. Write what you tried and learned into the plan (a quick fix: save it as a plan now), set `status: blocked`, and question the design with the user.
+6. **Two failed fixes:** stop. Write what you tried and learned into the plan, set `status: blocked`, and question the design with the user. A quick fix in place: save it as a plan now, put your `git diff` of the files you changed into its handoff notes, and restore those files, so `/jod-land` doesn't pick up a broken attempt.
 
 These focused runs, the reproduction and the revert check are the only test runs in a fix: the related tests, typecheck, full suites and live check run in `/jod-land`.
 

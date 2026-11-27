@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.15.1
+Fixes from running a real lane under Orca (an Orca builder built and committed it, `/jod:land` reviewed, tested, merged and removed it) and from an independent review of 1.14–1.15.
+- **Removing an Orca lane:** `orca worktree rm` needs `--run-hooks` to run the archive script and `--delete-branch` to delete the merged branch. A worktree other tools changed (a code indexer editing `.gitignore`) is refused: list those changes and force only on the user's yes. Builders stage only their step's files and never commit such changes.
+- **A red full gate keeps the guilty lane out:** `/jod:land` records each lane's `tip` before catching it up with `development`. On red it resets the later lanes to their tips and lands them again without the culprit. Before, they still carried its commits.
+- **Land tests what the lanes changed:** touched packages come from `git diff development...<branch>` (and `<landing point>..HEAD` for the full gate), not `git status`, which is empty for committed lane work.
+- **The live check runs the lane's code:** from the lane's worktree when jod may start dev servers; otherwise right after the merge, against the user's server, and a failure undoes that one merge.
+- **Builders** may edit their own plan file in the main checkout, read the profile from there (it may not be committed yet), and propose profile changes instead of making them.
+- **Fix lanes resume:** fix plans use `<slug>.md` with `kind: fix`, and resuming builds them by `/jod:fix` §5. A quick fix that fails twice saves its diff in a plan and restores its files, so `/jod:land` doesn't commit the broken attempt.
+- **Waiting lanes start:** when a lane is built or landed, the oldest `planned` lane opens; resuming a `planned` lane opens it first.
+- **Smaller fixes:** only `/jod:task` and `/jod:fix` are barred from switching the main checkout's branch (land and ship do it with a clean tree); a lane's processes stop before its worktree is removed.
+
 ## 1.15.0
 Tasks and fixes run in **lanes**: one branch and worktree each, several at once. Testing moves to `/jod:land`.
 - **Lanes** (`engineering/references/lanes.md`): a standard task or fix gets its own branch, `jod/<type>/<slug>` (`feat`, `fix`, …), from `development`, in its own worktree, built by its own builder, which commits each plan step there and never pushes or merges. Quick tasks and fixes still work in place. The plan lives in the main checkout's `.claude/plans/<slug>.md` with a header (`kind`, `branch`, `status: planned → building → built → landed`, `fence`); opening a lane checks the fence against every other open lane and asks on overlap; at most `Parallel tasks` lanes build at once.

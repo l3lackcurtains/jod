@@ -12,7 +12,7 @@ Goal: the plan is fully built, recorded and handed to `/jod-land`. No test suite
    - a check failed for a non-obvious reason;
    - a bug came from a rule the code doesn't show.
 
-   If the same rule was broken twice, propose a hook instead. Show the diff to the profile, and apply it only on the user's yes.
+   If the same rule was broken twice, propose a hook instead. Show the diff to the profile, and apply it only on the user's yes. In a lane, the builder puts the proposal in its report and the main session asks; the profile is edited in the main checkout, never in the worktree.
 5. **Close the lane for landing:** set the plan's `status: built` and the lane's status line to `ready to land` ([lanes.md](../../jod-engineering/references/lanes.md) §7). The builder ends; nothing stays running for the lane.
 6. **Report** as a feature summary ([report.md](../../jod-engineering/references/report.md) → `/jod-task` done):
    - **Heading:** what the user now has, plus one sentence, and the lane (`jod/feat/<slug>`, N commits) or "in place".

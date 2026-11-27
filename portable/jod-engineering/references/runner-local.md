@@ -12,7 +12,7 @@ git fetch --quiet && git worktree add -b jod/<type>/<slug> .claude/worktrees/<sl
 - Record the worktree's absolute path in the plan.
 
 ## Start the builder
-- **Subagents:** start one subagent per lane, in the background, with the spec below, and keep working with the user. Never two builders in one worktree. The subagent's prompt is self-contained: the worktree's absolute path, the branch, the plan's absolute path; "follow the jod task skill's build phase and the jod engineering skill's lanes guide (`references/lanes.md`) §5–§7 for every step"; the rules repeated (only this worktree, absolute paths for every file; only the focused test; commit each step on the branch; never push or merge). When it needs a decision, it stops and returns `BLOCKED: <question, two options, a recommendation>`; when done, it returns the commits, the focused test results, the coverage table and anything noticed.
+- **Subagents:** start one subagent per lane, in the background, with the spec below, and keep working with the user. Never two builders in one worktree. The subagent's prompt is self-contained: the worktree's absolute path, the branch, the absolute paths of the plan and the profile (both in the main checkout); "follow the jod task skill's build phase (a fix lane: the jod fix skill's §5) and the jod engineering skill's lanes guide (`references/lanes.md`) §5–§7 for every step"; the rules repeated (only this worktree, absolute paths for every file; only the focused test; commit each step on the branch; never push or merge). When it needs a decision, it stops and returns `BLOCKED: <question, two options, a recommendation>`; when done, it returns the commits, the focused test results, the coverage table and anything noticed.
 - **Inline:** build the lane yourself, step by step, in the worktree (absolute paths; run commands with the worktree as the working directory). One lane at a time: a second task waits as `planned` until this one is built, unless the user opens another session for it.
 
 ## While it runs
@@ -20,7 +20,8 @@ git fetch --quiet && git worktree add -b jod/<type>/<slug> .claude/worktrees/<sl
 - **BLOCKED:** ask the user, write the answer into the plan, then resume the lane with a builder that reads it (continue the same subagent if the tool allows it, otherwise a fresh one on `/jod-task build <slug>`).
 
 ## Land and drop
-- Remove a landed or dropped lane: `git worktree remove .claude/worktrees/<slug>` (add `--force` only for a drop the user confirmed), then `git branch -d jod/<type>/<slug>` (`-D` likewise), and stop anything registered for that worktree ([processes.md](processes.md) §2).
+- Remove a landed or dropped lane: first stop anything registered for its worktree ([processes.md](processes.md) §2; a running server holds file locks on Windows), then `git worktree remove .claude/worktrees/<slug>`, then `git branch -d jod/<type>/<slug>` (`-D` only for a drop the user confirmed).
+- **Refused because the worktree has changes:** the lane's own work is all committed, so they came from elsewhere (a code indexer, an editor, a stray debug edit). List them (`git -C <worktree> status --short`), confirm none is lane work that missed a commit, and use `--force` only after the user's yes.
 - `git worktree list` and `git branch --list 'jod/*'` show the lanes.
 
 ## Reviewers in `/jod-land`

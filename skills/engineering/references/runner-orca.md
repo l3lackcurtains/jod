@@ -19,8 +19,8 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
 - `<agent>`: the profile's `Builder agent`, else the agent you are running as (`claude`, `codex`, …).
 - Never pass `--keep-open` unless the user asks: a finished worker closes and frees its terminal and memory.
 - **The spec** (self-contained; the worker knows nothing else):
-  - "You are a jod builder for one lane." The worktree, the branch, and the plan's absolute path.
-  - "Run `/jod:task build <slug>` (or load the jod task skill's build phase), with the jod engineering skill, and follow its lanes guide (`references/lanes.md`) §5–§7."
+  - "You are a jod builder for one lane." The worktree, the branch, and the absolute paths of the plan and of the profile (both in the main checkout).
+  - "Run `/jod:task build <slug>` (a fix lane: `/jod:fix <slug>`), or load that skill's build steps, with the jod engineering skill, and follow its lanes guide (`references/lanes.md`) §5–§7."
   - The rules that matter most, repeated: only this worktree; only the focused test; commit each step on the branch; never push or merge; on drift or any decision, `ask` and end your turn; finish with `worker_done` carrying the commits, the focused test results, the coverage table and anything noticed.
 - Then **end your turn**. Orca wakes you.
 
@@ -31,7 +31,8 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
 - **`worker_done`:** read its evidence, then finish the lane (lanes.md §7). On an escalation or a lost worker, follow Orca's recovery guide; don't restart it blindly.
 
 ## Land and drop
-- Remove a landed or dropped lane with `ORCA worktree rm --worktree branch:jod/<type>/<slug> --json` (it runs the archive script), then delete the branch: `git branch -d jod/<type>/<slug>` (`-D` only for a drop the user confirmed).
+- Remove a landed lane with `ORCA worktree rm --worktree branch:jod/<type>/<slug> --delete-branch --run-hooks --json`. `--run-hooks` runs the archive script (Orca skips it otherwise); `--delete-branch` deletes the branch only when Orca can prove it merged. For a dropped lane the user confirmed, delete the branch afterwards with `git branch -D`.
+- **Refused because the worktree has changes:** the lane's own work is all committed, so these came from somewhere else (a code indexer editing `.gitignore` or adding a cache, an editor's files, a stray debug edit). Run `git -C <worktree> status --short`, list them, and confirm none is lane work that missed a commit. Discard them with `--force` only after the user's yes.
 - `ORCA worktree ps --json` lists every lane with its comment; use it instead of guessing.
 
 ## Reviewers in `/jod:land`

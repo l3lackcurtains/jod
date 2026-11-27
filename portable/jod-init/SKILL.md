@@ -116,4 +116,4 @@ No hooks that run tests or typechecks on every turn: checks run once, in `/jod-l
 
 Add them only if the user says yes. Also suggest adding `.claude/plans/` and `.claude/worktrees/` to `.gitignore`.
 
-Don't commit the profile; `/jod-land` will.
+Don't commit the profile; `/jod-land` will. Until then it exists only in the main checkout, so lanes read it from there (their builders get its absolute path), and a quick task treats it as its own, not as someone else's uncommitted work.

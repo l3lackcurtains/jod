@@ -20,7 +20,7 @@ A full typecheck of a big project takes about a minute, and re-running it after 
 Full suites, production builds and e2e are heavy runs: take the machine-wide lock first and cap the test workers ([processes.md](processes.md) §4–§5).
 
 ## Per change (`/jod-land`)
-1. **Work out what you touched.** List the touched packages or apps from `git status --short` and `git diff --stat`.
+1. **Work out what you touched.** List the touched packages or apps from what changed: for a lane, `git diff --name-only development...<branch>`; after landing merges, `git diff --name-only <landing point>..HEAD`; for in-place work, `git status --short` and `git diff --stat`. Lane work is committed, so `git status` alone shows nothing there.
 2. **Build what depends on it.** Rebuild shared or generated code first (shared packages, OpenAPI/GraphQL codegen, ORM clients) when its source changed.
 3. **Check each touched package.** For each:
    - typecheck or compile (the fast way, above);

@@ -14,7 +14,7 @@ Arguments: the user's request
 - **First word is a sub-command** (`plan`, `build`, `done`): run **only that phase**, using the rest as input and the conversation for context.
 - **Anything else:** the whole text is the task; run every phase in order.
 - **A roadmap or issue id:** its spec (from the docs or the `gh issue` the profile points to) is the starting point.
-- **A plan slug** (`.claude/plans/<slug>.md` exists): resume its lane from the first unticked step, with a fresh builder ([lanes.md](../jod-engineering/references/lanes.md) §8).
+- **A plan slug** (`.claude/plans/<slug>.md` exists): resume its lane from the first unticked step, with a fresh builder ([lanes.md](../jod-engineering/references/lanes.md) §8). A plan with `kind: fix` builds by [fix](../jod-fix/SKILL.md) §5; a plan with no `worktree:` yet (it waited for a slot) opens its lane first.
 
 | Sub-command | Phase file | What it does |
 |---|---|---|
