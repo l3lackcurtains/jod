@@ -3,7 +3,7 @@
 One procedure: `/jod-land` runs it on every change (from `/jod-task` or `/jod-fix`), `/jod-ship` across commits. The goal is to find real bugs, not to produce comments. A reviewer asked to find problems will always find *something*, so calibrate.
 
 ## 0. What was already looked at
-- `/jod-land`: the task loop's doubt passes don't replace this review (each looked at one decision), but you can spend less time on what they already questioned.
+- `/jod-land`: review each lane on its own (`development...<branch>`) against its plan, by a reviewer that didn't build it. Risky steps add a doubt pass on their decision ([land/phases/doubt.md](../../jod-land/phases/doubt.md)). The builder ran only its focused tests, so nothing beyond them has been checked yet.
 - `/jod-ship`: don't re-review commits one by one; look only for cross-commit issues (step 4).
 
 ## 1. Triage by risk

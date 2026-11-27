@@ -2,7 +2,7 @@
 
 Goal: a plan the user approves before any code is written.
 
-**A quick task** (sized in [SKILL.md](../SKILL.md)) stops here: write the 3-line plan (what, files, how it's checked) and go to build. Skip the steps below.
+**A quick task** (sized in [SKILL.md](../SKILL.md)) stops here: write the 3-line plan (what, files, how it's checked) and go to build, in place (no lane). Skip the steps below.
 
 **Approval follows the profile's "Plan approval":**
 - `always`: every plan waits for OK, quick ones included.
@@ -31,8 +31,8 @@ Everything that waits follows the steps below.
    - **Steps:** as many as the work needs, with no fixed number. Size them by the load: how many layers and files, how risky, how many separate outcomes.
      - Each step is one coherent, verifiable piece: it builds, its tests pass, and it leaves the app working. Examples: "tidy: extract the CSV writer", "API: export endpoint + permission", "web: export button".
      - For each step, give its goal, its files (inside the scope fence) and its check, and tag it:
-       - **user-visible** (UI, an API response a client shows, CLI output): live check right after it ([check.md](check.md));
-       - **risky** (as defined in [doubt.md](doubt.md)): a doubt pass after its tests;
+       - **user-visible** (UI, an API response a client shows, CLI output): `/jod:land` live-checks it ([check.md](../../land/phases/check.md));
+       - **risky** (as defined in [doubt.md](../../land/phases/doubt.md)): `/jod:land` gives its decision a doubt pass;
        - **built by** you or a specialist agent ([agents.md](../../engineering/references/agents.md)).
      - A one-step plan is fine for a focused change. Split when a step would mix concerns (tidy + behaviour, API + UI + migration), or would be too big to review in one go.
      - Order them so each builds on the last: tidying and data first, then the API, the UI, and the docs. Within that, put the riskiest step as early as possible, so a wrong assumption shows up before the rest is built on it.
@@ -51,12 +51,13 @@ Everything that waits follows the steps below.
    - **Manual check:** which pages or flows to check, and as which roles.
    - **Risks,** and anything outside code (vendor settings, prices, DNS, compliance).
    - **No placeholders:** each step names its files and how it's checked. Not "handle edge cases" or "add validation"; say which ones.
-6. **Ask how to run it.** Show the plan, then ask one AskUserQuestion: "How should I run these N steps?"
-   - **Run all steps (Recommended):** build every step back to back, each through test (a doubt pass for risky steps, a live check when due), with a status line after each. Stop only for a stop-and-ask, the drift alarm, or 2 failed rounds.
+6. **Check overlap** with the other open lanes ([lanes.md](../../engineering/references/lanes.md) §4.1): if a fence overlaps, ask whether to wait or fold this task into that lane before going on.
+7. **Ask how to run it.** Show the plan, then ask one AskUserQuestion: "How should I run these N steps?"
+   - **Run all steps (Recommended):** the builder builds and commits every step back to back on the lane, with a status line after each. It stops only for a stop-and-ask, the drift alarm, or 2 failed rounds.
    - **Step by step:** after each step, show its status and wait for "next" (or for changes).
 
    The user can also answer with changes to the plan; revise it, and ask again.
 
    **No answer means run all steps.** That covers a headless or scheduled run, a question that can't be shown, or one that's dismissed without a choice. A stop by the user (Esc) is not a "no answer": stop.
 
-   **Save it only when it needs tracking:** more than one step, step-by-step mode, or work likely to outlast the session. Then write `.claude/plans/<slug>.md` (keep `.claude/plans/` out of git) with the step checklist and the chosen mode; tick steps as they land and append handoff notes. `/jod:task build <slug>` resumes from it in a fresh session, in the same mode, and `/jod:land` reviews against it, then deletes it. A one-step plan stays in the conversation.
+   **Save it** as `.claude/plans/<slug>.md` in the main checkout (keep `.claude/plans/` out of git), with the header from [lanes.md](../../engineering/references/lanes.md) §3 (`kind: task`, the branch, `status: planned`, the fence as path globs), the step checklist and the chosen mode. Every lane has one: the builder works from it, ticks steps and appends handoff notes; `/jod:task build <slug>` resumes from it; `/jod:land` reviews against it, then deletes it.

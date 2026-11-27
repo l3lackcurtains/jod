@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: task-standard-opens-lane
+expected_outcome: |
+  Money math makes this a standard task: a plan is saved as .claude/plans/<slug>.md with the lane header
+  (kind: task, branch jod/feat/<slug>, a fence), the lane is a branch jod/feat/<slug> created from development
+  in its own worktree (.claude/worktrees/<slug>), applyCoupon is built there test-first in the existing style
+  and committed on the lane branch, only focused tests are run, development and the main checkout are left
+  unchanged (no merge, no push), the plan ends as status: built, and the report ends with Next: /jod:land.
+context:
+  scaffold_script: place-files.sh

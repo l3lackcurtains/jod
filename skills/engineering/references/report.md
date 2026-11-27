@@ -1,6 +1,6 @@
 # How jod reports
 
-Each command reports in the shape that fits its job: a bug fix reads like an incident note, a release like release notes with a runbook, a commit like a commit log. A few basics are shared.
+Each command reports in the shape that fits its job: a bug fix reads like an incident note, a release like release notes with a runbook, a land like a land log. A few basics are shared.
 
 ## Shared basics
 - **Outcome first.** The first line says whether it worked: `✅` done · `⚠️` done, but something needs the user · `⛔` blocked or failed. The rest supports it.
@@ -13,17 +13,17 @@ Each command reports in the shape that fits its job: a bug fix reads like an inc
 ## Per command
 
 ### `/jod:task <phase>`: a status line
-One line per phase or step, with a short table only when something failed or was found. In "run all steps" mode, prefix each line with the step (`2/4`):
+One line per step, prefixed with the lane's slug and the step (`2/4`), with a short table only when something failed or was found. A builder reports only its focused tests and the commit:
 ```
-✅ 1/3 tidy · extracted lib/csv.ts · tests green before and after · check pending
-✅ 2/3 api · build, test (312 passed), doubt (permission): 1 fixed, check (403 for viewer; covers 1/3) ✓
-⚠️ 3/3 web · check: export button missing for admin (table below)
+✅ invoice-csv-export 1/3 tidy · extracted lib/csv.ts · characterization 4 passed · a1b2c3d
+✅ invoice-csv-export 2/3 api · focused 6 passed (red first) · inside the fence · d4e5f6a
+⚠️ invoice-csv-export 3/3 web · blocked: the table has no toolbar slot (two options below)
 ```
 
 ### `/jod:task` done: a feature summary
 What the user now has, by layer, then the proof:
 ```markdown
-## ✅ CSV export for invoices
+## ✅ CSV export for invoices · built on `jod/feat/invoice-csv-export` (3 commits)
 Admins and accountants can export the invoice list as CSV, streamed and capped at 50k rows.
 
 | Surface | What changed | Status |
@@ -34,7 +34,7 @@ Admins and accountants can export the invoice list as CSV, streamed and capped a
 | Docs | API reference + SDK page | ✅ |
 | Landing | none (searched "export", "CSV") | n/a |
 
-**Proof:** api 312 passed · web 88 passed · checked live as admin (works) and viewer (403)
+**Proof so far:** 14 focused tests, each failing first, now passing. Related tests, typecheck, full suites and the live check run in `/jod:land`.
 **Fixed on the way:** the export ignored the tenant filter on archived invoices (+ regression test)
 **Noticed, not done:** `orders-table.tsx` duplicates the date formatter
 **Next:** `/jod:land`
@@ -63,24 +63,26 @@ A story in order, so the cause is clear:
 ## ✅ Fixed: Bluesky comments missing from the inbox
 **Symptom:** replies on older posts never appeared.
 **Cause:** sync only fetched posts from the last 7 days (`comments.service.ts:212`).
-**Fix:** sync walks every post with comments enabled, paged.
+**Fix:** sync walks every post with comments enabled, paged · `jod/fix/bluesky-old-replies` (2 commits)
 **Same bug elsewhere:** Threads sync had the same window, fixed. Mastodon is fine (it uses notifications).
-**Proof:** regression test fails without the fix · api 1,095 passed · checked live: 3 missing replies appear
+**Proof so far:** regression test fails without the fix and passes with it; red again with the fix reverted. Suites and the live re-check run in `/jod:land`.
 **Next:** `/jod:land`
 ```
 
-### `/jod:land`: a commit log
-Short. The commits are the content:
+### `/jod:land`: a land log
+Short. One row per lane; the checks are the proof:
 ```markdown
-## ✅ Committed and pushed to development
-| Commit | |
-|---|---|
-| `a1b2c3d` | feat(invoices): CSV export |
-| `d4e5f6a` | test(invoices): export permissions |
+## ✅ Landed 2 lanes on development · pushed
+| Lane | Commits | Review | Checks | Live |
+|---|---|---|---|---|
+| `jod/feat/invoice-csv-export` | 3 + 1 fix | 1 fixed, 0 open | api 312 · web 88 · tsc ok | admin ✅ · viewer 403 ✅ |
+| `jod/fix/bluesky-old-replies` | 2 | 0 | api 1,095 | 3 missing replies appear ✅ |
 
-Review: 1 fixed, 0 open · Checks: api 312 passed, web 88 passed
-Left alone: `apps/web/tmp.ts` (not from this session)
-**Next:** `/jod:ship` when you want to release (3 commits waiting)
+**Full gate after merging:** api 1,097 passed · web 88 passed · builds ok
+**Fix · Bluesky comments missing:** sync only fetched the last 7 days (`comments.service.ts:212`); now walks every post, paged. Threads had the same bug, fixed.
+**Not landed:** `jod/feat/bulk-archive` (building, step 2/4)
+**Processes:** 0 left running
+**Next:** `/jod:ship` when you want to release (7 commits waiting)
 ```
 
 ### `/jod:ship`: a release verdict and a runbook

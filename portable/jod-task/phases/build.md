@@ -2,6 +2,8 @@
 
 Goal: the approved plan (or the current step) implemented on every layer, tests first.
 
+**Where:** a standard task builds in its lane's worktree, by the lane's builder, under [lanes.md](../../jod-engineering/references/lanes.md) §5 (only that worktree, only the focused test, a commit per step, never push or merge). A quick task builds in place and leaves its change uncommitted.
+
 **A step the plan gives to a specialist agent:** brief it with this phase's rules ([agents.md](../../jod-engineering/references/agents.md) §3), then take its work back through the checkpoint (step 8) as if you'd written it. Steps 1–7 below are what the brief asks of it.
 
 1. **Pin, then test** (timing per the profile's "Tests"; test-first is the default). If you'll change code that has no tests, first write characterization tests: call it, assert whatever it returns today (even if it's odd), name each test after what the code does, and see them pass. They stay green through the change, except for the behaviour the plan changes on purpose. Surprising results get raised, not "fixed". Then write the tests for the new behaviour, in the location and style the profile and the sibling tests use, and see them fail for the right reason, not with a setup error. While building, run only the test files you're working on (the focused command, [verify.md](../../jod-engineering/references/verify.md)).
@@ -33,6 +35,6 @@ Goal: the approved plan (or the current step) implemented on every layer, tests 
    - Read before writing; never write over a file you haven't read.
    - Change existing files with the edit tool (Edit), not with python, sed or heredoc scripts in the shell. The edit tool keeps the file's line endings (CRLF included), and edits are auto-approved in modes where a shell script still asks; a scripted edit took ~18 s each in real sessions against ~3 s, and hundreds of them added up to over an hour. Several edits to one file are several Edit calls.
    - Respect the profile's "Hands-off" list.
-7. **Make the new tests pass** with the focused command. Typecheck once at the end of the step, not after each edit (the fast way: [verify.md](../../jod-engineering/references/verify.md) "Typecheck fast").
-8. **Checkpoint.** Run `git diff --stat` and `git status --short`, and compare them with the plan's scope fence using the drift alarm list (`jod-engineering` §2). If any item fires, stop and ask. Otherwise hand over to the test phase.
-9. **One status line** ([report.md](../../jod-engineering/references/report.md)), e.g. `✅ build · 4 files, inside the fence · modelled on orders-export.ts`: what was built per layer, which layers were skipped and why, and which existing files the new code is modelled on.
+7. **Make the new tests pass** with the focused command. That's the only test run here: no related tests, suites, typecheck, lint or builds; `/jod-land` runs them once, for the whole lane.
+8. **Checkpoint.** Run `git diff --stat` and `git status --short`, and compare them with the plan's scope fence using the drift alarm list (`jod-engineering` §2). If any item fires, stop and ask. Otherwise, in a lane, commit the step on the lane branch (staging its files explicitly, in the repo's commit style) and tick it in the plan; in place, leave it uncommitted.
+9. **One status line** ([report.md](../../jod-engineering/references/report.md)), e.g. `✅ 2/4 api · 4 files, inside the fence · modelled on orders-export.ts · focused 6 passed · a1b2c3d`: what was built per layer, which layers were skipped and why, and which existing files the new code is modelled on.

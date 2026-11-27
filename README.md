@@ -9,7 +9,7 @@ An engineering workflow plugin for [Claude Code](https://claude.com/claude-code)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Agent Skills](https://img.shields.io/badge/Agent%20Skills-7-success)
-![Version](https://img.shields.io/badge/version-1.14.0-orange)
+![Version](https://img.shields.io/badge/version-1.15.0-orange)
 
 </div>
 
@@ -48,10 +48,10 @@ To install for a single tool or into one project only, see [Other AI tools](#oth
 
 ```
 /jod:init         → scan the stack + patterns, ask how you work, write the profile
-/jod:task <task>  → plan → build → test → check → done, with a drift alarm (risky steps get a doubt pass)
-/jod:fix <bug>    → reproduce → root cause → failing test → fix → hunt the same bug
+/jod:task <task>  → plan → build on its own branch (a lane), test-first, with a drift alarm → done
+/jod:fix <bug>    → reproduce → root cause → hunt the same bug → build the fix in a lane → done
 /jod:cleanup      → scan → ask what to remove → remove in behaviour-neutral groups → record
-/jod:land         → calibrated review → verify → commit in logical groups → push
+/jod:land         → each lane: review → test → live check → merge · then the full suites once → push
 /jod:ship         → cross-commit review → release cleanup → full gate → production check → development into main
 ```
 
@@ -87,26 +87,26 @@ jod puts the habits of small, high-output teams into the agent instead:
 
 ```mermaid
 flowchart LR
-    subgraph each ["🔁 each step"]
+    S["⚙️ init"] --> P["📝 plan"]
+    subgraph lane ["🛤️ one lane per task (several at once)"]
         direction LR
-        B["🔨 build"] --> C{"🚧 in the<br/>fence?"}
-        C -- yes --> T["🧪 test"] --> K["👀 check"]
+        B["🔨 build step<br/>focused test red → green"] --> C{"🚧 in the<br/>fence?"}
+        C -- yes --> CO["💾 commit on<br/>the lane branch"] --> B
         C -. drift .-> Q["✋ ask"] -.-> B
-        T -. risky step .-> R["🤔 doubt"] -.-> K
     end
-    S["⚙️ init"] --> P["📝 plan"] --> B
-    K --> D["✅ done"] --> CM["📦 commit"] --> SH["🚀 ship"]
-    CL["🧹 cleanup"] -. on a rhythm .-> CM
+    P --> B
+    CO --> D["✅ done"] --> L["📦 land"] --> SH["🚀 ship"]
+    CL["🧹 cleanup"] -. on a rhythm .-> L
 ```
 
 | Stage | What happens |
 |---|---|
 | ⚙️ **init** | Scan the repo, ask how you work, write `.claude/jod.md`. |
-| 📝 **plan** | Appetite, scope fence, patterns to copy, impact map. Then run all steps (the default) or go step by step. |
-| 🔨 **build** → 🚧 | Tests first, copying the closest siblings. The checkpoint stops on drift (files outside the fence, a new dependency, 2× the size) and asks with two options and a recommendation. |
-| 🧪 🤔 👀 **test · doubt · check** | Affected tests and typecheck → for a risky step only (a HIGH file, a migration, a contract, money, permissions), an independent doubt pass on that decision → see it working, as each role, after user-visible steps and at least every 3 steps. Fixes re-run only what they touch. |
-| ✅ **done** | Full suites once, coverage re-checked, lessons into the profile. |
-| 📦 **commit** | The full review, once, over the whole change (drift, silent failures, gamed tests, comments, the plan); then logical commits on `development`. |
+| 📝 **plan** | Appetite, scope fence, patterns to copy, impact map, overlap check against other lanes. Then run all steps (the default) or go step by step. |
+| 🛤️ **lane** | A standard task or fix gets its own branch (`jod/<type>/<slug>`) and worktree, built by its own builder: an Orca worker, a subagent, or the session itself. Quick tasks work in place. |
+| 🔨 **build** → 🚧 | Tests first, copying the closest siblings; only the test being written runs. The checkpoint stops on drift (files outside the fence, a new dependency, 2× the size) and asks with two options and a recommendation. Each step is committed on the lane branch. |
+| ✅ **done** | Coverage re-checked, lessons into the profile, lane marked ready to land. |
+| 📦 **land** | Every ready lane, one at a time: review against its plan (a doubt pass for risky steps), related tests and typecheck, the live check, merge into `development`. Then the full suites once, and push. |
 | 🚀 **ship** | Release cleanup, full gate, production check, rollback plan, then `development` into `main`. |
 | 🧹 **cleanup** | On the cadence you chose: dead code, stale comments, orphaned files, asking before anything goes. |
 
@@ -126,11 +126,11 @@ Renamed in 1.14: `/jod:setup` is now `/jod:init`, and `/jod:commit` is now `/jod
 | Command | What it does |
 |---|---|
 | `/jod:init [refresh]` | Scan the repo, ask how you work, write or update the profile, offer hard guards (deny rules and hooks) |
-| `/jod:task <task>` | Sized first: a **quick** task (≈3 files, one code layer, no schema, contract, permission or money change) gets a 3-line plan, the focused test, one related-tests run and a short report, with no questions. Anything bigger runs the full loop: plan (split into as many steps as the work needs) → you choose "run all steps" or "step by step" (no answer means run all) → each step goes build → test → check (a doubt pass for risky steps) → done. The full review happens in `/jod:land` |
-| `/jod:task plan\|build\|test\|check\|done …` | Run one phase on its own; `build <slug>` resumes a saved plan in a fresh session |
-| `/jod:fix <symptom>` | Reproduce, trace the root cause backward, write a regression test that fails first, fix, hunt the same bug across the repo, verify |
+| `/jod:task <task>` | Sized first. A **quick** task (≈3 files, one code layer, no schema, contract, permission or money change) is built in place: a 3-line plan, the focused test red → green, a short report, no questions. Anything bigger gets a plan (as many steps as the work needs, checked for overlap with other lanes), then a **lane**: its own branch `jod/feat/<slug>` and worktree, where a builder builds each step test-first and commits it. You can start another task while it builds. Testing, review and merging happen in `/jod:land` |
+| `/jod:task plan\|build\|done …` | Run one phase on its own; `build <slug>` resumes a lane with a fresh builder |
+| `/jod:fix <symptom>` | Reproduce, trace the root cause backward, hunt the same bug across the repo, then build the fix like a task (in place, or in a `jod/fix/<slug>` lane): a regression test that fails first, the fix, a revert check. Testing and merging happen in `/jod:land` |
 | `/jod:cleanup [area] [kind]` | Find bad comments, unused code, unused files, dependencies and config; ask what to remove; remove it in behaviour-neutral groups with before/after test counts; record the date. The task, land and ship reports remind you when the cadence chosen in init has passed |
-| `/jod:land` | Step 1: review the uncommitted diff, verify, commit in logical groups to `development` (merging any side branch into it), push. Never touches `main` |
+| `/jod:land [<slug>…]` | Step 1, and where work gets tested: the uncommitted work in place, then every lane that's ready, one at a time: review against its plan, related tests and typecheck, the live check, merge into `development`. Then the full suites once (red: nothing that broke it lands), push, and remove the landed lanes. Never touches `main` |
 | `/jod:ship` | Step 2, and the only way into `main`: review across commits, a release cleanup of what those commits add or leave behind (asks first), the full gate, a production check (runs the release as production does: direct, Compose, Kubernetes…), a deploy audit with a rollback plan, then merge `development` into `main` |
 
 The **`engineering`** skill is conventions, not a command: there is no `/jod:engineering`. It loads automatically whenever Claude builds or reviews code, and every jod command reads it. It holds the standards:
@@ -142,6 +142,7 @@ The **`engineering`** skill is conventions, not a command: there is no `/jod:eng
 | [review.md](skills/engineering/references/review.md) | risk triage, calibrated findings, drift, silent failures, gamed tests, plan gaps |
 | [verify.md](skills/engineering/references/verify.md) | the checks per change, the full gate, what counts as proof |
 | [impact.md](skills/engineering/references/impact.md) | find everything a change touches (every app, client, doc, test, stored data, clients in the wild), then prove each place was covered |
+| [lanes.md](skills/engineering/references/lanes.md) | one task or fix per branch and worktree: names, the plan header, overlap check, builder rules, hand-over to land; with the Orca and local runner guides |
 | [processes.md](skills/engineering/references/processes.md) | keeping the machine usable: no watchers, stop everything jod starts, one heavy run at a time, half the cores |
 | [report.md](skills/engineering/references/report.md) | how each command reports, in the shape that fits its job: an incident note for a fix, release notes and a runbook for a ship, a commit log for a land |
 
@@ -150,22 +151,27 @@ The **`engineering`** skill is conventions, not a command: there is no `/jod:eng
 ```
 > /jod:task add CSV export to the invoices list
 
-plan    Appetite: half a day. Scope fence: invoices.controller, invoices.service,
-        invoices-table.tsx, use-invoices.ts. Not doing: PDF export.
+plan    Standard (permissions). Appetite: half a day. Scope fence: invoices.controller,
+        invoices.service, invoices-table.tsx, use-invoices.ts. Not doing: PDF export.
         Patterns: modelled on the orders export (orders.service.ts#exportCsv).
         Engineering: stream rows, cap at 50k, tenant-scoped query, permission invoices.export.
-        Build it?
+        No overlap with open lanes. Build it?
 > yes
-build   Wrote 4 failing tests → implemented → checkpoint: 4 files, all inside the fence.
-test    api: tsc ok, 312 passed · web: 88 passed
-doubt   Permission check (HIGH). Fixed: export ignored the tenant filter on archived invoices
-        (+ regression test).
-check   Exported as admin and as viewer (viewer gets 403). File opens in Excel.
-done    Profile: + "CSV exports stream through lib/csv.ts". Suggest /jod:land.
+lane    jod/feat/invoice-csv-export · worktree ready · builder started
+1/2     api · 4 focused tests red → green · inside the fence · a1b2c3d
+2/2     web · 2 focused tests red → green · inside the fence · d4e5f6a
+done    Coverage: API, web, docs ✅ · Profile: + "CSV exports stream through lib/csv.ts".
+        Ready to land.
+
+> /jod:fix a 10% coupon makes the checkout total negative
+fix     Cause: percent used as a fraction (cart.js:41). Quick: fixed in place,
+        regression test red → green, red again on revert.
 
 > /jod:land
-review  Whole change, 4 files. Skipped: "add retry" (no caller needs it).
-commit  a1b2c3d feat(invoices): CSV export · pushed to development
+in place  fix(cart): divide coupon percent by 100 · cart 41 passed
+lane      invoice-csv-export · review: permission doubt, fixed archived-invoice tenant filter
+          (+ test) · api tsc ok, 312 passed · web 88 passed · admin ✅ viewer 403 ✅ · merged
+gate      api 313 passed · web 88 passed · builds ok · pushed to development
 ```
 
 ## The profile
@@ -214,20 +220,34 @@ Install for one family of tools only, because tools that read several folders wo
 One flow, on purpose:
 
 ```
-side branch ──merge──▶ development ──/jod:ship──▶ main ──▶ production
-                 (/jod:land)         (the only way in)
+jod/feat/x ─┐
+jod/fix/y  ─┼─/jod:land─▶ development ──/jod:ship──▶ main ──▶ production
+in place   ─┘                          (the only way in)
 ```
 
-- All work lands on `development`. A side branch (a spike, a worktree) gets merged into `development` by `/jod:land`.
+- All work lands on `development`, through `/jod:land`. Standard tasks and fixes build on their own `jod/<type>/<slug>` branch in its own worktree; quick ones work in place. Builders commit only on their own lane branch, never push it, never merge it.
+- `/jod:land` tests each lane on its own before merging it, then runs the full suites once on the result. If they go red, the merges are undone (the lanes keep their commits) and the lane that broke them stays out.
 - Nothing is ever committed directly to `main`, and there are no PRs. `/jod:ship` is the only thing that merges `development` into `main`.
 - Before merging, `/jod:ship` proves the release runs **the way production runs it**, whether that's a direct process, Docker Compose, Kubernetes or serverless. It builds from a clean checkout with production-like config, starts the app, smoke-tests it and shuts it down. If any of that can't be verified, it blocks.
+
+## Runners
+
+How lanes are built depends on what your tool can do; `/jod:init` picks it and records it as `Runner` in the profile.
+
+| Runner | When | Lanes | Builders and reviewers |
+|---|---|---|---|
+| `orca` | inside [Orca](https://github.com/stablyai/orca) | Orca worktrees (setup script runs once) | Orca workers: each a full agent session (Claude, Codex, …); Orca wakes jod when one finishes, no polling. A reviewer can be a different agent from the builder |
+| `subagents` | Claude Code, or any tool with subagents | `.claude/worktrees/<slug>` | one background subagent per lane; a fresh one reviews |
+| `inline` | tools without subagents | `.claude/worktrees/<slug>` | the session itself, one lane at a time |
+
+At most `Parallel tasks` lanes build at once (default 2), and test runs in `/jod:land` go one lane at a time, so parallel work doesn't turn into parallel load.
 
 ## Design choices
 
 - **For one to three engineers.** Sign-offs, reviewer assignment, PR templates, RFCs for small changes and coverage targets are left out on purpose.
-- **Cheap by default.** Small tasks take the quick lane. Edits go through the edit tool, not shell scripts. Each step runs only the tests related to the changed files and one incremental typecheck (never a background watcher); the full suites run once. Live checks use a request or script before a browser. The full review runs once, in `/jod:land`; during a task only risky steps get a short doubt pass, and the independent review agent runs only on high-risk or large diffs. Guides load only when a phase needs them.
+- **Cheap by default.** Small tasks work in place, with no lane. Edits go through the edit tool, not shell scripts. Builders run only the test they're writing; related tests and one incremental typecheck (never a background watcher) run once per lane in `/jod:land`, and the full suites once per land. Live checks use a request or script before a browser. The review runs once per lane, in `/jod:land`, with a doubt pass only for risky steps. Guides load only when a phase needs them.
 - **Light on your machine.** No watchers. Every dev server or container jod starts is registered in `~/.jod/processes.json` and stopped before the report (`Processes: 0 left running`); the next jod command sweeps anything left. Full suites and builds take a machine-wide lock, so only one runs at a time, with test workers capped at half the cores.
-- **Restart instead of grinding.** After two failed rounds, Claude writes a handoff into the plan file and recommends a fresh session.
+- **Restart instead of grinding.** After two failed rounds, the builder writes a handoff into the plan file and stops; a fresh builder resumes from it.
 - **Profile beats plugin.** When they disagree, your profile wins.
 
 ## Contributing

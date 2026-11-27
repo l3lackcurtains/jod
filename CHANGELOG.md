@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.0
+Tasks and fixes run in **lanes**: one branch and worktree each, several at once. Testing moves to `/jod:land`.
+- **Lanes** (`engineering/references/lanes.md`): a standard task or fix gets its own branch, `jod/<type>/<slug>` (`feat`, `fix`, …), from `development`, in its own worktree, built by its own builder, which commits each plan step there and never pushes or merges. Quick tasks and fixes still work in place. The plan lives in the main checkout's `.claude/plans/<slug>.md` with a header (`kind`, `branch`, `status: planned → building → built → landed`, `fence`); opening a lane checks the fence against every other open lane and asks on overlap; at most `Parallel tasks` lanes build at once.
+- **Runners:** `orca` (`runner-orca.md`: Orca worktrees and workers; each builder is a full agent session, Orca wakes jod when it finishes, a reviewer can be a different agent from the builder), `subagents` and `inline` (`runner-local.md`: git worktrees in `.claude/worktrees/`, a background subagent per lane, or the session itself). `/jod:init` detects it and records `Runner`, the builder and reviewer agents, and the worktree setup (env files, an offline install).
+- **Only `/jod:land` tests:** builders run only the test they're writing (red, then green). `/jod:land` takes the in-place work and every ready lane, one at a time: catch up with `development`, review against the plan (a doubt pass for risky steps), related tests and typecheck, the live check, merge. Then the full suites once; if red, the lane merges are undone (`git reset --keep`, the lanes keep their commits) and the lane that broke them stays out. `test`, `check` and `doubt` moved from `task/phases/` to `land/phases/`; `/jod:task test` and `/jod:task check` are gone.
+- **`/jod:fix` works like a task:** reproduce, root cause, then hunt the same bug *before* planning, so the occurrences shape the fence; then the same sizing, in place or a `jod/fix/<slug>` lane, with the regression test failing first and the revert check. Its incident note appears in the land report.
+- **`/jod:init`** no longer offers a Stop hook that typechecks on every turn.
+- **Evals:** the quick task and the quick fix work in place and run only focused tests; a new case, `task-standard-opens-lane`, checks the plan header, the lane branch and worktree, commits on the lane only, and the hand-over to `/jod:land`.
+
 ## 1.14.0
 - **Renamed commands:** `/jod:setup` is now `/jod:init` (the word `git init` and Claude Code's `/init` use), and `/jod:commit` is now `/jod:land` (it reviews, verifies and lands work on `development`; in 2.0 it lands task branches). The old names stay as aliases that say so and run the new command, until 2.1. Portable skills follow: `jod-init`, `jod-land`.
 - **Process budget** (`engineering/references/processes.md`), so jod doesn't slow the machine it runs on:

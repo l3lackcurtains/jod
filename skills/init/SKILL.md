@@ -33,6 +33,7 @@ Gather facts quietly. Use one Explore agent for a large monorepo.
   - how to see sent emails and queued jobs locally.
 - **Testing:** the frameworks, where tests live, and any e2e setup (seeded DB, replica set, emulators). Find the command that runs a single test file or test name in each package (a checked-in wrapper or script if there is one; don't assume `npm test`), the runner's related-tests mode (`jest --findRelatedTests`, `vitest related`, …), and how long the full suite takes.
 - **Fast typecheck:** the incremental form of each package's typecheck (`tsc --noEmit --incremental`, `tsc -b`, `cargo check`, `mypy` with its cache), and roughly how long a cold run takes. Every task's speed depends on these commands, so time them. Never record a watch-mode command; on `refresh`, replace any the profile has with its incremental form.
+- **Runner** ([lanes.md](../engineering/references/lanes.md)): `orca` when `ORCA_CLI_COMMAND` is set or `orca` is on the PATH (also note the agent CLIs it can start: `orca agent installed`, and whether the repo has an `orca.yaml` setup script); else `subagents` when this tool can start subagents; else `inline`. Also the **worktree setup** a new lane needs: the env files to copy (untracked `.env*`) and the install command (offline from the shared cache where the package manager supports it: pnpm and bun share one store; npm copies everything per worktree, so say that installs cost more there).
 - **Machine budget** ([processes.md](../engineering/references/processes.md)): the number of cores, and the worker flag of each test runner, so the full-tests command uses about half of them (`--maxWorkers=50%`, `pytest -n <half>`). Record `Parallel tasks: 2` unless the machine is clearly larger. On `refresh`, add the cap to full-test commands that lack one.
 - **Hands-off:** generated code, vendored UI primitives.
 - **Specialist agents** (if the tool can start subagents): the agent types available, read from their descriptions. Map each one that fits to the area it would own (`apps/api → nestjs-developer`, `migrations → postgres-pro`); leave out generic ones. Show the mapping in step 2 so the user can correct it.
@@ -79,6 +80,7 @@ Use AskUserQuestion: at most 2 rounds of up to 4 questions each.
 - **Rigor:**
   - **Plan approval:** always / fast path for small changes (recommended) / only for multi-step work. Once a plan is approved, `/jod:task` asks whether to run all its steps or go step by step; no answer means run all.
   - **Tests:** test-first where it pays (recommended) / tests after, in the same change / only for logic and bugs.
+- **Lanes:** how many tasks may build at once (`Parallel tasks`; recommend 2), and, with Orca and more than one agent CLI, which agent builds and which reviews (a reviewer that isn't the builder's model catches more).
 - **Cleanup cadence:** every 2 weeks (recommended for active repos) / after each release / only when I ask. It drives the reminder in the task, land and ship reports ([cleanup](../cleanup/SKILL.md) §5). Mention the cleanup debt you found.
 
 **Round 2: patterns.** Ask only when needed:
@@ -109,9 +111,10 @@ Then offer the hard guards as ready `.claude/settings.json` snippets. Keep the s
 - `permissions.deny` for edits to the Hands-off paths, e.g. `Edit(/apps/web/src/components/ui/**)`;
 - deny `Bash(git push --force:*)`, `Bash(git add -A:*)`, `Bash(gh pr create:*)`, and the wrong package managers;
 - optionally, ask before edits to the lockfile and manifests, so dependency changes are always deliberate;
-- deny dev-server commands if the user runs them;
-- optionally, a Stop hook that runs the fastest typecheck, only if it takes under ~20 s.
+- deny dev-server commands if the user runs them.
 
-Add them only if the user says yes. Also suggest adding `.claude/plans/` to `.gitignore`.
+No hooks that run tests or typechecks on every turn: checks run once, in `/jod:land` ([processes.md](../engineering/references/processes.md)).
+
+Add them only if the user says yes. Also suggest adding `.claude/plans/` and `.claude/worktrees/` to `.gitignore`.
 
 Don't commit the profile; `/jod:land` will.

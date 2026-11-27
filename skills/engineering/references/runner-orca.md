@@ -1,0 +1,38 @@
+# Runner: Orca
+
+For the profile's `Runner: orca`, when jod runs inside [Orca](https://github.com/stablyai/orca) (`ORCA_CLI_COMMAND` is set or `orca` is on the PATH). Orca owns the worktrees and runs each builder as its own agent session, so a builder can use its own subagents, and the main session is woken when it finishes instead of polling.
+
+`ORCA` below is the `orca` executable (`$ORCA_CLI_COMMAND` when set). Load Orca's own guide once per session for details: `ORCA skills get orchestration`. Its rules apply: never poll or run watch loops, never read or steer a worker through its terminal, write multi-line text to a file and pass `--spec-file`/`--body-file` (no heredocs), and if a start fails, do only what the CLI prints.
+
+## Open a lane
+```text
+ORCA worktree create --name <slug> --base-branch development --branch jod/<type>/<slug> --setup run --comment "planned" --json
+```
+- `--setup run` runs the repo's setup script once (install, env files). Orca reads it from `orca.yaml` or the repo's settings; without one, run the profile's "Worktree setup" commands in the new worktree.
+- Record the worktree path from the JSON in the plan.
+
+## Start the builder
+Write the spec to a file in the system temp folder, then:
+```text
+ORCA orchestration worker-start --environment local --worktree branch:jod/<type>/<slug> --agent <agent> --task-title "build <slug>" --spec-file <file>
+```
+- `<agent>`: the profile's `Builder agent`, else the agent you are running as (`claude`, `codex`, …).
+- Never pass `--keep-open` unless the user asks: a finished worker closes and frees its terminal and memory.
+- **The spec** (self-contained; the worker knows nothing else):
+  - "You are a jod builder for one lane." The worktree, the branch, and the plan's absolute path.
+  - "Run `/jod:task build <slug>` (or load the jod task skill's build phase), with the jod engineering skill, and follow its lanes guide (`references/lanes.md`) §5–§7."
+  - The rules that matter most, repeated: only this worktree; only the focused test; commit each step on the branch; never push or merge; on drift or any decision, `ask` and end your turn; finish with `worker_done` carrying the commits, the focused test results, the coverage table and anything noticed.
+- Then **end your turn**. Orca wakes you.
+
+## While it runs
+- **Status:** the builder runs `ORCA worktree set --worktree active --comment "<status>" --json` after each step.
+- **A question** (`ask`) wakes you: if the plan or the user's earlier answers settle it, `ORCA orchestration reply --id <message_id> --body-file <file>`; otherwise ask the user, then reply.
+- **Steer or resume:** `ORCA orchestration send --to dispatch:<dispatch_id> --subject "<topic>" --body-file <file>`.
+- **`worker_done`:** read its evidence, then finish the lane (lanes.md §7). On an escalation or a lost worker, follow Orca's recovery guide; don't restart it blindly.
+
+## Land and drop
+- Remove a landed or dropped lane with `ORCA worktree rm --worktree branch:jod/<type>/<slug> --json` (it runs the archive script), then delete the branch: `git branch -d jod/<type>/<slug>` (`-D` only for a drop the user confirmed).
+- `ORCA worktree ps --json` lists every lane with its comment; use it instead of guessing.
+
+## Reviewers in `/jod:land`
+A reviewer can be a different agent from the builder (`--agent codex` for a Claude-built lane, or the other way round): a different model doesn't share the builder's blind spots. Start it with `--worktree branch:<lane>` and a read-only spec: review the diff `development...<branch>` against the plan and [review.md](review.md), change nothing, report findings with confidence.

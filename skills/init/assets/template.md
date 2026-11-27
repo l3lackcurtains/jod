@@ -6,6 +6,7 @@
 - Mode: `<established | growing | new>`. <one line why, e.g. "3 years, 1,200 commits, consistent patterns">
 - Plan approval: `<always | fast path for small changes | multi-step work only>`.
 - Tests: `<test-first where it pays | tests after, same change | logic and bugs only>`.
+- Runner: `<orca | subagents | inline>`. Builder agent: `<claude>`. Reviewer agent: `<codex | same as builder>`.
 
 ## Stack
 <one line per app/package: path, framework, language, test runner>
@@ -58,7 +59,7 @@ Full gate (`/jod:ship`):
 - Feedback tools: `<API log file / how to tail>`, `<how to see sent emails / queued jobs locally>`. If a check needs the user every time, propose a small script that does it.
 
 ## Parallel sessions
-- Worktree setup: `<.worktreeinclude: .env files>`, `<install cmd>`.
+- Worktree setup (each new lane, once): copy `<.env, apps/api/.env>`; install `<pnpm install --frozen-lockfile --prefer-offline>`. Orca: `<orca.yaml setup script | repo settings | none>`.
 - Parallel tasks: `<2>` (agent sessions that edit or run code at once; heavy runs go one at a time either way).
 - Shared between sessions: `<ports, database, cache/queue>`. Run in parallel only on separate areas; never two sessions running dev servers or migrations.
 

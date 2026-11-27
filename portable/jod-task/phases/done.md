@@ -1,27 +1,25 @@
 # Phase: done
 
-Goal: prove it's finished, record it, hand over.
+Goal: the plan is fully built, recorded and handed to `/jod-land`. No test suites here: land runs them.
 
-**A quick task** does steps 1, 3 and 6 only: the final run (the full suite of the one touched package, unless the related run already covered every test in it), docs it touches, and a short report (heading, proof, noticed, next). No coverage re-search, since it had no impact table.
+**A quick task** does steps 3 and 6 only: docs it touches, and a short report (heading, the focused test red → green, noticed, next). No coverage re-search, since it had no impact table.
 
-No "check pending" may be left; the last step's check covered them.
-
-1. **Final run:** the full suites of every touched package, plus the typecheck/build of every touched app, with exact counts (see [verify.md](../../jod-engineering/references/verify.md)).
-2. **Coverage:** re-run the impact map's searches ([impact.md](../../jod-engineering/references/impact.md) §5). Each row must be done (with evidence), n/a, or left with a reason, and every layer the profile lists must appear. Then check the whole plan: every step ticked, every item done, every listed edge case tested.
-3. **Record it:** if the project already keeps a roadmap, changelog or permissions doc (per the profile), update it in the existing style (never start a new doc for it unless the user asks): what shipped, edge cases, tests added, and what's still open.
+1. **Every step built:** each one ticked in the plan, and, in a lane, committed on the lane branch (`git log --oneline development..<branch>`). Every listed edge case has a test.
+2. **Coverage:** re-run the impact map's searches in the lane's worktree ([impact.md](../../jod-engineering/references/impact.md) §5). Each row must be done (with evidence), n/a, or left with a reason, and every layer the profile lists must appear. Record the table in the plan, where `/jod-land` reviews against it.
+3. **Record it:** if the project already keeps a roadmap, changelog or permissions doc (per the profile), update it in the existing style (never start a new doc for it unless the user asks): what shipped, edge cases, tests added, and what's still open. In a lane, this is part of the last step's commit.
 4. **Learn.** Propose one line for the profile (Gotchas or Reference implementations) if:
    - the user corrected you;
    - a check failed for a non-obvious reason;
    - a bug came from a rule the code doesn't show.
 
    If the same rule was broken twice, propose a hook instead. Show the diff to the profile, and apply it only on the user's yes.
-5. **Close the plan:** if it was saved, tick the last step and mark it done. Keep the file for `/jod-land`, which deletes it.
+5. **Close the lane for landing:** set the plan's `status: built` and the lane's status line to `ready to land` ([lanes.md](../../jod-engineering/references/lanes.md) §7). The builder ends; nothing stays running for the lane.
 6. **Report** as a feature summary ([report.md](../../jod-engineering/references/report.md) → `/jod-task` done):
-   - **Heading:** what the user now has, plus one sentence.
+   - **Heading:** what the user now has, plus one sentence, and the lane (`jod/feat/<slug>`, N commits) or "in place".
    - **Coverage:** the impact map as a table of surface → what changed → status (done / n/a / left, and why).
-   - **Proof:** exact counts, and what was and wasn't seen live.
+   - **Proof so far:** each focused test, failing first and then passing. Say plainly that the related tests, typecheck, full suites and live check run in `/jod-land`.
    - **Fixed on the way:** bugs found during the task.
    - **Noticed, not done:** things outside scope, worth a later task.
    - **Needs you:** env vars, migrations or backfills to run, vendor settings, deploy timing.
    - **Cleanup:** the cleanup reminder line, if cleanup is due ([cleanup](../../jod-cleanup/SKILL.md) §5).
-   - **Next:** `/jod-land` (not committed yet).
+   - **Next:** `/jod-land` (tests, reviews and merges it; other lanes can land in the same run).

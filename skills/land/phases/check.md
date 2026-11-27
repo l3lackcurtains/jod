@@ -2,12 +2,7 @@
 
 Goal: see the change working in the real app, not just in tests.
 
-**When it runs** in a multi-step plan:
-- right after a step the plan tags user-visible;
-- otherwise once 3 steps are "check pending", covering all of them;
-- always after the last step, before `done`.
-
-A single-step plan, or `/jod:task check` on its own, checks now.
+**When it runs:** in `/jod:land`, once per lane (in the lane's worktree, on the lane's dev ports) or for in-place work, covering every step the plan tags user-visible. One lane at a time: never two dev servers for jod at once. Nothing user-visible: skip it and say so.
 
 1. **Make sure it's the current build.** Check what's listening on the profile's dev ports. Stale containers or old processes can serve an old build, so tell the user.
    - If nothing is running: start it only if the profile allows that, and register it ([processes.md](../../engineering/references/processes.md) §2); otherwise ask the user to start it.
@@ -17,4 +12,4 @@ A single-step plan, or `/jod:task check` on its own, checks now.
    - **UI change:** the browser, scripted: go straight to the page, do the flow's actions in as few calls as the tool allows (batch them when it can), then read the result, the network requests and console errors once. Capture the key state. Don't explore the app around it; hundreds of single clicks were an hour of a real session.
 3. **Verify data when the UI isn't enough.** Use a read-only query. If the profile marks the database as shared or production, never write to it without the user's explicit yes.
 4. **Ask first for side effects:** real posts, emails, payments, external webhooks, anything a customer would see.
-5. **Clean up** the tabs you opened, and stop every process you started, then confirm it is gone and remove its registry entry ([processes.md](../../engineering/references/processes.md) §2). Report a table of flow / role → ✅ worked, ❌ the exact error, or ⏭️ not checked (why). A bug found here goes back to build and test, for the step that caused it.
+5. **Clean up** the tabs you opened, and stop every process you started, then confirm it is gone and remove its registry entry ([processes.md](../../engineering/references/processes.md) §2). Report a table of flow / role → ✅ worked, ❌ the exact error, or ⏭️ not checked (why). A bug found here goes back to the lane: fixed in its worktree with a regression test, committed on its branch, then tested and checked again.
