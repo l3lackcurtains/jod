@@ -29,6 +29,9 @@ worktree:
 - **`worktree.sharedDirectories`** shares gitignored folders into new worktrees instead of installing per lane: the biggest saving in CPU, disk and time. Share `node_modules` (or `.venv`, a build cache) only when the user agrees, and only while lanes don't change dependencies. A lane whose plan changes the lockfile unshares it when it opens ([lanes.md](lanes.md) §4, step 4): remove the link itself, never its target, then install fresh in the worktree.
 - Orca's repo setting "Command source & orca.yaml" decides whether these scripts run, and whether local commands from Settings → Repository run as well. Don't pick "Run both" if the same commands live in both places.
 
+## Agents in a run
+Use **one agent for every worker in a run** — the one already working in the project (the builder's), unless the profile names a different `Builder agent` / `Reviewer agent`. Each worker is a fresh session, never the builder's session. Switching agents costs another signed-in session and terminal; a failed or slow start is not, by itself, a reason to try a different one. Switch only when the current agent cannot start or sign in, and say why in the report.
+
 ## Models per role
 The profile's `Builder agent` and `Reviewer agent` may name a model and effort (`claude · claude-sonnet-5-5 · medium`). Pass them as `--model` and `--effort` on `worker-start`; leave both out when the profile doesn't name one (the agent's own default).
 
@@ -49,7 +52,7 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
 - **Status:** the builder runs `ORCA worktree set --worktree active --comment "<status>" --json` after each step.
 - **A question** (`ask`) wakes you: if the plan or the user's earlier answers settle it, `ORCA orchestration reply --id <message_id> --body-file <file>`; otherwise ask the user, then reply.
 - **Steer or resume:** `ORCA orchestration send --to dispatch:<dispatch_id> --subject "<topic>" --body-file <file>`.
-- **`worker_done`:** read its evidence, then finish the lane (lanes.md §7). On an escalation or a lost worker, follow Orca's recovery guide; don't restart it blindly.
+- **`worker_done`:** read its evidence, then finish the lane (lanes.md §7). A report from a stopped, released or replaced dispatch is stale: check `ORCA orchestration worker-show --dispatch <id>` before acting on it, and say so if you discard it. On an escalation or a lost worker, follow Orca's recovery guide; don't restart it blindly.
 
 ## Land and drop
 - Release the lane's workers first (builder and reviewer: `ORCA orchestration worker-release --dispatch <id>`, the builder's id is the plan's `builder:`): a finished worker's terminal stays open until it's released, and on Windows it keeps the worktree locked.
@@ -60,7 +63,7 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
 
 ## Reviewers in `/jod-land`
 One worker per ready lane, started together ([land/phases/review.md](../../jod-land/phases/review.md)):
-- `--agent`: the profile's `Reviewer agent`, else an agent other than the lane's builder when `orca agent installed` lists one (a different model doesn't share the builder's blind spots), else the same agent.
+- `--agent`: the profile's `Reviewer agent`, else the run's agent — a fresh worker, never the builder's session ([Agents in a run](#agents-in-a-run)). Switch only when that agent cannot start or sign in.
 - `--worktree branch:<lane>` and a read-only spec file per lane (the brief in review.md §2).
 - Start up to about 4 from one shell command, each with its own receipt and error file (Orca's `ORCA skills get orchestration --reference references/parallel-start.md`), read every receipt, then end your turn; Orca wakes you as each reviewer reports.
 - Fixes go to the lane's builder: `ORCA orchestration send --to dispatch:<builder dispatch> --subject "review fixes" --body-file <file>` reopens it as a follow-up task in its worktree.

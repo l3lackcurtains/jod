@@ -3,7 +3,7 @@
 Goal: each ready lane reviewed against its plan by someone who didn't build it, before any of them is tested. Reviews only read, so they can run side by side; the tests after them can't ([land](../SKILL.md) §4).
 
 ## 1. Pick the reviewer
-- **Orca** ([runner-orca.md](../../jod-engineering/references/runner-orca.md)): an Orca worker per lane, as the profile's `Reviewer agent`. Without one, prefer an agent other than the lane's builder when it's installed (`orca agent installed`): a different model misses different things. Same agent is fine when it's the only one.
+- **Orca** ([runner-orca.md](../../jod-engineering/references/runner-orca.md) § 'Agents in a run'): one fresh worker per lane, on the run's agent — never the builder's session. The profile's `Reviewer agent` overrides. Switching agents costs another signed-in session; do it only when the current one cannot start or sign in, and say why in the report.
 - **Subagents** ([runner-local.md](../../jod-engineering/references/runner-local.md)): a fresh read-only subagent per lane; a specialist for the lane's domain when one fits ([agents.md](../../jod-engineering/references/agents.md)).
 - **Inline:** you, one lane at a time, reading each diff cold.
 - **Never the builder** of that lane, and never you if you built it in this session.

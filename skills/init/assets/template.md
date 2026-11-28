@@ -8,7 +8,7 @@
 - Tests: `<test-first where it pays | tests after, same change | logic and bugs only>`.
 - Runner: `<orca | subagents | inline>`.
 - Builder agent: `<claude>` · model `<default | claude-sonnet-5-5>` · effort `<default | medium>`.
-- Reviewer agent: `<codex | same as builder>` · model `<default>` · effort `<default | high>`.
+- Reviewer agent: `<same as builder | another installed agent>` · model `<default>` · effort `<default | high>`. Keep every worker on one agent unless this repo says otherwise.
 
 ## Stack
 <one line per app/package: path, framework, language, test runner>
