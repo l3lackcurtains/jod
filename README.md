@@ -145,7 +145,7 @@ The **`engineering`** skill is conventions, not a command: there is no `/jod:eng
 | [verify.md](skills/engineering/references/verify.md) | the checks per change, the full gate, what counts as proof |
 | [impact.md](skills/engineering/references/impact.md) | find everything a change touches (every app, client, doc, test, stored data, clients in the wild), then prove each place was covered |
 | [lanes.md](skills/engineering/references/lanes.md) | one task or fix per branch and worktree: names, the plan header, overlap check, builder rules, hand-over to land; with the Orca and local runner guides |
-| [processes.md](skills/engineering/references/processes.md) | keeping the machine usable: no watchers, stop everything jod starts, one heavy run at a time, half the cores |
+| [processes.md](skills/engineering/references/processes.md) | keeping the machine usable: no watchers, stop everything jod starts, one heavy run per repo at a time, half the cores |
 | [report.md](skills/engineering/references/report.md) | how each command reports, in the shape that fits its job: an incident note for a fix, release notes and a runbook for a ship, a commit log for a land |
 
 ## A task, end to end
@@ -256,7 +256,7 @@ At most `Parallel tasks` lanes build at once (default 2), and test runs in `/jod
 
 - **For one to three engineers.** Sign-offs, reviewer assignment, PR templates, RFCs for small changes and coverage targets are left out on purpose.
 - **Cheap by default.** Small tasks work in place, with no lane. Edits go through the edit tool, not shell scripts. Builders run only the test they're writing; related tests and one incremental typecheck (never a background watcher) run once per lane in `/jod:land`, and the full suites once per land. Live checks use a request or script before a browser. The review runs once per lane, in `/jod:land`, with a doubt pass only for risky steps. Guides load only when a phase needs them.
-- **Light on your machine.** No watchers. Every dev server or container jod starts is registered in `~/.jod/processes.json` and stopped before the report (`Processes: 0 left running`); the next jod command sweeps anything left. Full suites and builds take a machine-wide lock, so only one runs at a time, with test workers capped at half the cores.
+- **Light on your machine.** No watchers. Every dev server or container jod starts is registered in `~/.jod/processes.json` and stopped before the report (`Processes: 0 left running`); the next jod command sweeps anything left. Full suites and builds take a per-repo lock, so only one runs at a time in each project — other projects can run alongside — with test workers capped at half the cores.
 - **Restart instead of grinding.** After two failed rounds, the builder writes a handoff into the plan file and stops; a fresh builder resumes from it.
 - **Profile beats plugin.** When they disagree, your profile wins.
 

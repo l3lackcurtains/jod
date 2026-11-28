@@ -17,7 +17,7 @@ A full typecheck of a big project takes about a minute, and re-running it after 
 - **Incremental, run once and exit:** `tsc --noEmit --incremental` (or `tsc -b` for project references), `mypy` with its cache, `go vet` on the touched packages. Only the touched package, unless the change crosses packages.
 - **Never a watcher** ([processes.md](processes.md) §1): no `tsc --watch`, `cargo watch`, `nodemon` or test watch mode. If the profile lists a watch command, run its one-shot form and propose fixing the profile.
 
-Full suites, production builds and e2e are heavy runs: take the machine-wide lock first and cap the test workers ([processes.md](processes.md) §4–§5).
+Full suites, production builds and e2e are heavy runs: take this repo's lock first and cap the test workers ([processes.md](processes.md) §4–§5).
 
 ## Per change (`/jod:land`)
 1. **Work out what you touched.** List the touched packages or apps from what changed: for a lane, `git diff --name-only development...<branch>`; after landing merges, `git diff --name-only <landing point>..HEAD`; for in-place work, `git status --short` and `git diff --stat`. Lane work is committed, so `git status` alone shows nothing there.
@@ -38,7 +38,7 @@ Run every check and collect the results; don't stop at the first failure:
 - **Production builds** of every app. They catch errors the typecheck and dev server miss: server/client boundaries, prerender, bundling.
 - **Lint** of the files changed since the release branch.
 
-Run long commands in the background with generous timeouts, holding the heavy-run lock, one at a time ([processes.md](processes.md) §4).
+Run long commands in the background with generous timeouts, holding this repo's heavy-run lock, one at a time ([processes.md](processes.md) §4).
 
 ## Production check (`/jod:ship`)
 **Goal:** prove the release starts and serves the way production runs it, not just that it compiles. The runtime and commands come from the profile's "Production" section. Run everything locally, and never against production systems.

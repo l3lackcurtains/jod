@@ -1,6 +1,6 @@
 ---
 name: jod-status
-description: "Show every jod lane and what it's waiting for: each task or fix branch with its step, builder and worktree, lanes ready to land, blocked lanes and their questions, overlapping lanes, leftovers (orphan branches, worktrees, plans), processes jod left running and who holds the heavy-run lock. Read-only, except `drop <slug>` (remove a lane) and `stop` (stop leftover processes), each after a yes."
+description: "Show every jod lane and what it's waiting for: each task or fix branch with its step, builder and worktree, lanes ready to land, blocked lanes and their questions, overlapping lanes, leftovers (orphan branches, worktrees, plans), processes jod left running and who holds this repo's heavy-run lock. Read-only, except `drop <slug>` (remove a lane) and `stop` (stop leftover processes), each after a yes."
 disable-model-invocation: true
 ---
 
@@ -17,14 +17,14 @@ A look at the lanes ([lanes.md](../jod-engineering/references/lanes.md)) and the
 - Worktrees: run `git worktree list 2>/dev/null || true`
 - Plans: run `ls .claude/plans 2>/dev/null || echo "none"`
 - Left running by jod: run `cat ~/.jod/processes.json 2>/dev/null || echo "none"`
-- Heavy-run lock: run `cat ~/.jod/heavy.lock/owner 2>/dev/null || echo "free"`
+- Heavy-run lock (this repo): run `cat "$(git rev-parse --git-common-dir)/jod/heavy.lock/owner" 2>/dev/null || echo "free"`
 
 ## 1. Gather
 - **Plans:** read the header of every `.claude/plans/*.md` (`kind`, `branch`, `status`, `worktree`, `fence`) and its step checklist (ticked / total), its open question if `blocked`.
 - **Branches:** for each `jod/*` branch, the commits ahead of `development` (`git log --oneline development..<branch>`) and the last commit's age.
 - **Builders:** with the Orca runner, `orca worktree ps --json` (each lane's comment) and `orca orchestration worker-list --environment local --json` (is the builder `live`, `exited`, or gone); with subagents, the background agents you can see; inline, none.
 - **Processes:** for each entry in `~/.jod/processes.json`, run its `check` once: still running or gone.
-- **Lock:** the heavy-run lock's owner and age.
+- **Lock:** this repo's heavy-run lock's owner and age; other repos have their own.
 
 ## 2. Find what needs attention
 - **Ready to land:** `status: built`.
@@ -33,7 +33,7 @@ A look at the lanes ([lanes.md](../jod-engineering/references/lanes.md)) and the
 - **Waiting:** `status: planned` (waiting for a free slot under `Parallel tasks`).
 - **Overlaps:** open lanes whose fences overlap: they'll conflict at land.
 - **Orphans:** a `jod/*` branch with no plan, a plan whose branch is gone, a worktree under `.claude/worktrees/` (or an Orca workspace) with no plan, a landed plan still on disk.
-- **Leftovers on the machine:** processes still running from finished commands; a heavy-run lock older than about an hour (stale).
+- **Leftovers on the machine:** processes still running from finished commands; this repo's heavy-run lock older than about an hour (stale).
 - **In place:** uncommitted work in the main checkout, waiting for `/jod-land`.
 
 ## 3. `drop <slug>`
@@ -41,11 +41,11 @@ A look at the lanes ([lanes.md](../jod-engineering/references/lanes.md)) and the
 2. Ask. Only on a yes: stop anything registered for its worktree ([processes.md](../jod-engineering/references/processes.md) §2), stop its builder if one is live (Orca: `orca orchestration worker-stop --dispatch <id>`, the id from `worker-list`), remove the worktree and branch the runner's way (`git branch -D`: the user confirmed), delete the plan.
 
 ## 4. `stop`
-List the processes from §1 that are still running and aren't from a command running now, with how each stops. Ask, then stop the ones the user picks, confirm each is gone, and remove its entry. A stale heavy-run lock is removed the same way.
+List the processes from §1 that are still running and aren't from a command running now, with how each stops. Ask, then stop the ones the user picks, confirm each is gone, and remove its entry. A stale heavy-run lock in this repo is removed the same way.
 
 ## Report
 Lead with one line: how many lanes, how many ready to land, how many need the user. Then:
 - **Lanes:** a table of lane · kind · status · steps (ticked/total) · commits ahead · builder (live / exited / none) · status comment.
 - **Needs you:** blocked questions, stalled builders, overlaps, orphans, each with the command that resolves it.
-- **Machine:** processes left running (or `0 left running`), the lock (free / held by … since …).
+- **Machine:** processes left running (or `0 left running`), this repo's lock (free / held by … since …).
 - **Next:** the one command that moves things most: `/jod-land` when lanes are ready, else the blocked question to answer, else `/jod-task build <slug>` for a stalled lane.

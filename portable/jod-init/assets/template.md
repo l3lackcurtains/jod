@@ -62,7 +62,7 @@ Full gate (`/jod-ship`):
 
 ## Parallel sessions
 - Worktree setup (each new lane, once): copy `<.env, apps/api/.env>`; install `<pnpm install --frozen-lockfile --prefer-offline>`. Orca: `<orca.yaml (setup, archive, shared node_modules) | repo settings | none>`.
-- Parallel tasks: `<2>` (agent sessions that edit or run code at once; heavy runs go one at a time either way).
+- Parallel tasks: `<2>` (agent sessions that edit or run code at once; heavy runs go one at a time per repo).
 - Shared between sessions: `<ports, database, cache/queue>`. Run in parallel only on separate areas; never two sessions running dev servers or migrations.
 
 ## Agents
