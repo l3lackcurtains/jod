@@ -132,7 +132,7 @@ Renamed in 1.14: `/jod:setup` is now `/jod:init`, and `/jod:commit` is now `/jod
 | `/jod:fix <symptom>` | Reproduce, trace the root cause backward, hunt the same bug across the repo, then build the fix like a task (in place, or in a `jod/fix/<slug>` lane): a regression test that fails first, the fix, a revert check. Testing and merging happen in `/jod:land` |
 | `/jod:status [drop <slug>\|stop]` | Every lane at a glance: status, steps done, commits ahead, whether its builder is still running, blocked questions, overlapping lanes, orphan branches or worktrees, processes jod left running and the heavy-run lock. Read-only; `drop` removes a lane and `stop` stops leftover processes, each after a yes |
 | `/jod:cleanup [area] [kind]` | Find bad comments, unused code, unused files, dependencies and config; ask what to remove; remove it in behaviour-neutral groups with before/after test counts; record the date. The task, land and ship reports remind you when the cadence chosen in init has passed |
-| `/jod:land [<slug>…]` | Step 1, and where work gets tested. First a reviewer for every ready lane, in parallel (with Orca, a different agent from the builder when one is installed); fixes go back to the lane. Then the in-place work, and each lane one at a time: catch up, related tests and typecheck, the live check, merge into `development`. Then the full suites once (red: nothing that broke it lands), push, and remove the landed lanes. Never touches `main` |
+| `/jod:land [<slug>…]` | Step 1, and where work gets tested. First a reviewer for every ready lane, in parallel (a fresh session on the run's agent); fixes go back to the lane. Then the in-place work, and each lane one at a time: catch up, related tests and typecheck, the live check, merge into `development`. Then the full suites once (red: nothing that broke it lands), push, and remove the landed lanes. Never touches `main` |
 | `/jod:ship` | Step 2, and the only way into `main`: a release review across commits and a deploy audit, run in parallel (read-only); a release cleanup of what those commits add or leave behind (asks first); small fixes on `development`, anything bigger blocks and goes through `/jod:fix`; then the full gate and a production check (runs the release as production does: direct, Compose, Kubernetes…) in one clean checkout with one install; a rollback plan; then merge `development` into `main` |
 
 The **`engineering`** skill is conventions, not a command: there is no `/jod:engineering`. It loads automatically whenever Claude builds or reviews code, and every jod command reads it. It holds the standards:
@@ -242,11 +242,11 @@ in place   ─┘                          (the only way in)
 
 ## Runners
 
-How lanes are built depends on what your tool can do; `/jod:init` picks it and records it as `Runner` in the profile.
+**Orca is optional — jod works without it.** How lanes are built depends on what your tool can do; `/jod:init` picks the `Runner` and records it in the profile. Without Orca it picks `subagents` (a tool that can start subagents) or `inline` (the session itself), both on plain git worktrees. Even a profile that says `Runner: orca` falls back to the local runner when Orca isn't available ([runner-local.md](skills/engineering/references/runner-local.md)).
 
 | Runner | When | Lanes | Builders and reviewers |
 |---|---|---|---|
-| `orca` | inside [Orca](https://github.com/stablyai/orca) | Orca worktrees (setup script runs once) | Orca workers: each a full agent session (Claude, Codex, …); Orca wakes jod when one finishes, no polling. A reviewer can be a different agent from the builder |
+| `orca` | inside [Orca](https://github.com/stablyai/orca) | Orca worktrees (setup script runs once) | Orca workers: each a full agent session (Claude, Codex, …); Orca wakes jod when one finishes, no polling. Reviewers are fresh sessions on the run's agent; the profile's `Reviewer agent` overrides ([definition](skills/engineering/references/runner-orca.md#agents-in-a-run)) |
 | `subagents` | Claude Code, or any tool with subagents | `.claude/worktrees/<slug>` | one background subagent per lane; a fresh one reviews |
 | `inline` | tools without subagents | `.claude/worktrees/<slug>` | the session itself, one lane at a time |
 

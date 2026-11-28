@@ -6,7 +6,7 @@
 - Mode: `<established | growing | new>`. <one line why, e.g. "3 years, 1,200 commits, consistent patterns">
 - Plan approval: `<always | fast path for small changes | multi-step work only>`.
 - Tests: `<test-first where it pays | tests after, same change | logic and bugs only>`.
-- Runner: `<orca | subagents | inline>`.
+- Runner: `<orca | subagents | inline>`. Orca is optional — use `subagents` or `inline` when it isn't available (the local runner is the fallback even for an `orca` profile).
 - Builder agent: `<claude>` · model `<default | claude-sonnet-5-5>` · effort `<default | medium>`.
 - Reviewer agent: `<same as builder | another installed agent>` · model `<default>` · effort `<default | high>`. Keep every worker on one agent unless this repo says otherwise.
 
