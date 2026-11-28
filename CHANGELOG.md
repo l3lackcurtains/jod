@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Weakened tests now fire the drift alarm during the build.** After each step the builder reads the diff of touched test files, not just `git diff --stat`: a deleted case, loosened assertion, `.skip`/`.only`, or a mock of the code under test stops the step for a decision. Previously these were only caught by review and `/jod:land`'s overwrite check.
+
 ## 2.0.1
 Fixes from running `/jod:ship` end to end under Orca, on a throwaway API with a production start, a local remote and three seeded release problems.
 

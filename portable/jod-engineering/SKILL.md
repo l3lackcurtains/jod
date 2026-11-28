@@ -44,6 +44,7 @@ The rules below apply in every mode. In `new`, "the plan justifies it" is usuall
     - a lockfile or manifest changed without a planned dependency;
     - a new folder or kind of file appeared;
     - the change is about 2× the planned size;
+    - a test case was deleted, an assertion loosened, `.skip`/`.only` added, or the code under test mocked (the `Gamed tests` checks in [review.md](references/review.md));
     - an unplanned migration or public contract change appeared.
 
   Say what you found, give two options with a recommendation, and wait. Improvising past a surprise is how work derails.
