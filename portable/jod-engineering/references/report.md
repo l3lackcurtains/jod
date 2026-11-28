@@ -8,6 +8,7 @@ Each command reports in the shape that fits its job: a bug fix reads like an inc
 - **Tables** only where items compare across the same columns (checks, findings, commits). Short bullets everywhere else. Leave out empty sections; never write "None".
 - **Short:** say what was done and what it means. Don't restate the plan or narrate the steps.
 - **Processes:** a command that started a dev server, container or production-like run adds `Processes: 0 left running` before `Next:`, or names each one still up, why, and the command that stops it ([processes.md](processes.md) §2).
+- **Noticed, not done:** one line per item with a `path:line` where possible, ending with `tracked as <issue>` or `not filed` so the handoff is visible.
 - **End with one `Next:`** line: the single command or decision that comes next.
 
 ## Per command

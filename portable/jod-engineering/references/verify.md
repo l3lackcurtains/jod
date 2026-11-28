@@ -27,7 +27,7 @@ Full suites, production builds and e2e are heavy runs: take the machine-wide loc
    - run the related tests.
 
    Run the full suite of each touched package **once**, in `/jod-land` after the last merge ([land](../../jod-land/SKILL.md) §5). Not per lane, not per step. The builders in `/jod-task` and `/jod-fix` run only the focused test.
-4. **Lint only the files you changed**, without auto-fix. Fix only the errors on lines you changed; errors on other lines were already there.
+4. **Lint only the files you changed**, without auto-fix. Fix only the errors on lines you changed; errors on other lines were already there. **Baseline lint noise:** if the same rule also fires on unchanged sibling files, skip it with a one-line reason (`baseline lint noise: <rule>`) instead of fixing it — matching the surrounding style on new lines is not drift.
 5. **On failure, fix the cause, not the test.** Change a test only when it encodes behaviour the change intentionally replaces, and say so.
 
 ## Full gate (`/jod-ship`)
