@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.2
 - **One explicit branch map.** `engineering/references/branches.md` lists every branch (`development`, `main`, `jod/<type>/<slug>` lanes, the throwaway `jod/ship-read/*`, detached release checkouts), which command creates and deletes each one, who commits where per step, the hard rules, and how to read the state. Linked from task, fix, land, ship, status, the engineering guide and the README.
 - **Branches are for batches only.** A single `/jod:task` or `/jod:fix` now works in place on `development` (never `main`) — no lane branch, worktree or builder — and leaves the change uncommitted for `/jod:land`. A lane (`jod/<type>/<slug>`) opens per task only when several tasks arrive together. Size decides plan depth, not branching.
 - **`/jod:land` lands the whole batch.** It waits for the batch's builders, opens lanes that waited for a slot, and lands all pending lanes plus in-place work into `development` in one run, with one full gate before the push.
