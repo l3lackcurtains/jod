@@ -1,3 +1,6 @@
 # eval runs (skill-creator workspaces, claude plugin eval results)
 *-workspace/
 skills/*/evals/results/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

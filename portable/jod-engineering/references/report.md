@@ -10,6 +10,7 @@ Each command reports in the shape that fits its job: a bug fix reads like an inc
 - **Processes:** a command that started a dev server, container or production-like run adds `Processes: 0 left running` before `Next:`, or names each one still up, why, and the command that stops it ([processes.md](processes.md) §2).
 - **Noticed, not done:** one line per item with a `path:line` where possible, ending with `tracked as <issue>` or `not filed` so the handoff is visible.
 - **End with one `Next:`** line: the single command or decision that comes next.
+- **Next follows the work, not a habit.** Encourage another task. After a task, `Next:` is `/jod-land` only when its work is built and no other task or fix is still building or planned; otherwise ask "What would you like to work on next?". After a land, ask "What would you like to work on next?" and wait. Never offer `/jod-ship` unprompted: the user decides when to release. Keep the commits on `development` as a fact in the report, not a prompt to ship.
 
 ## Per command
 
@@ -83,7 +84,8 @@ Short. One row per lane; the checks are the proof:
 **Fix · Bluesky comments missing:** sync only fetched the last 7 days (`comments.service.ts:212`); now walks every post, paged. Threads had the same bug, fixed.
 **Not landed:** `jod/feat/bulk-archive` (building, step 2/4)
 **Processes:** 0 left running
-**Next:** `/jod-ship` when you want to release (7 commits waiting)
+**On development:** 7 commits since `main` (a fact, not a prompt to release)
+**Next:** What would you like to work on next?
 ```
 
 ### `/jod-status`: a lane board

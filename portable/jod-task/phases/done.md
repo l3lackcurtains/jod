@@ -22,4 +22,4 @@ Goal: the plan is fully built, recorded and handed to `/jod-land`. No test suite
    - **Noticed, not done:** things outside scope, worth a later task.
    - **Needs you:** env vars, migrations or backfills to run, vendor settings, deploy timing.
    - **Cleanup:** the cleanup reminder line, if cleanup is due ([cleanup](../../jod-cleanup/SKILL.md) §5).
-   - **Next:** `/jod-land` (tests and reviews the work, commits in-place changes, and merges every lane; it waits for the whole batch before landing).
+   - **Next:** when no other task or fix is `building` or `planned`, `/jod-land` (tests, reviews, commits and merges the batch); otherwise ask "What would you like to work on next?" and offer another task. Never offer `/jod-ship` unprompted.

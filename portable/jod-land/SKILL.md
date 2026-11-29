@@ -9,13 +9,13 @@ Options: from the request (slugs = land only those lanes; `no-push` = merge but 
 
 **Asks:** one short question that names the decision, the options and your recommendation, then stop and wait. Silence is not a yes. Use the prompts below verbatim where given.
 
-One run lands the whole pending batch: in-place work plus every lane the batch opened. Step 1 of 2: `/jod-land` keeps `development` reviewed and green; `/jod-ship` (step 2) is the only thing that releases it to `main`. No PRs. `/jod-task` and `/jod-fix` only build: **the review, the tests, the live check and the merge all happen here.** The branch names (defaults `development` and `main`), commit style and never-stage list come from `.claude/jod.md`; lanes and runners from [lanes.md](../jod-engineering/references/lanes.md), and the full branch map with who commits where from [branches.md](../jod-engineering/references/branches.md).
+One run lands the whole pending batch: uncommitted work on `development`, every lane the batch opened, and any `jod/*` branch that still holds task commits. Step 1 of 2: `/jod-land` keeps `development` reviewed and green; `/jod-ship` (step 2) is the only thing that releases it to `main`. No PRs. `/jod-task` and `/jod-fix` only build: **the review, the tests, the live check and the merge all happen here.** The branch names (defaults `development` and `main`), commit style and never-stage list come from `.claude/jod.md`; lanes and runners from [lanes.md](../jod-engineering/references/lanes.md), and the full branch map with who commits where from [branches.md](../jod-engineering/references/branches.md).
 
 ## Context
 - Branch: run `git branch --show-current`
 - vs origin: run `git status -sb | head -1`
 - Changes: run `git status --short || true`
-- Lanes: run `git branch --list 'jod/*' 2>/dev/null || true`
+- Lanes and their work: run `for b in $(git branch --format='%(refname:short)' --list 'jod/*' 2>/dev/null); do printf '%s %s commits ahead of development\n' "$b" "$(git rev-list --count development..$b)"; done`
 - Plans: run `ls .claude/plans 2>/dev/null || echo "none"`
 - Left running by jod: run `cat ~/.jod/processes.json 2>/dev/null || echo "none"`
 
@@ -26,11 +26,12 @@ One run lands the whole pending batch: in-place work plus every lane the batch o
   - **On another branch** (a spike the user made by hand): commit its work there as in §3, then merge it into `development` like a lane (§4, steps 4–5).
   - Run `git pull --ff-only`.
 - **Find the work:**
-  - **In place:** uncommitted changes in this checkout (a single task or fix, or the user's own edits), with the matching `status: built` plan if one exists, except files a `blocked` in-place plan names (a fix that failed twice): leave those for it.
+  - **In place:** uncommitted changes in this checkout (a single task or fix, or the user's own edits), with the matching `status: built` plan if one exists, except files a `blocked` in-place plan names (a fix that failed twice): leave those for it. Every uncommitted path here is work to land — don't leave any behind on a successful run.
   - **Lanes ready to land:** plans in `.claude/plans/` with `status: built` whose branch exists (only the slugs given, if any), oldest first.
-  - **Nothing:** only if there is no in-place work, no ready lane, and no `building` or `planned` lane (or in-progress in-place task): say "nothing to land; ready for a new task or `/jod-ship`" and stop.
+  - **Branches with work:** beyond the ready lanes above, scan every `jod/*` branch, including ones with no plan or a stale status, for commits `development..<branch>`. A branch with commits holds task work: show its count and ask **'`<branch>` has N commits ahead of `development` and no ready plan — land it (recommended), keep it, or drop it?'** and wait. On 'land it', write a short plan (`kind`, `branch`, `status: built`, title and steps from the commits) and land it through §2–§5; on 'keep', leave it and report it; on 'drop', stop anything registered for it, remove its worktree and delete the branch with `git branch -D` — only after that explicit yes.
+  - **Nothing:** only if there is no in-place work, no branch with commits, no ready lane, and no `building` or `planned` lane (or in-progress in-place task): say "nothing to land; ready for a new task" and stop.
 - **Wait for the batch:** if any plan is `building` (or an in-place task is still running), wait until every task in this batch is `built` or `blocked` before §2 — never land half a batch. With slugs given, wait only for those. Check builder state the runner's way and post a status line like `waiting for 2 builders: <slugs>`. If a builder has exited without reporting, ask **'Builder for `<slug>` stopped without reporting: resume it, or land the ready ones now?'** and wait. A `blocked` task is left out and reported; it doesn't hold the batch forever. A user stop (Esc) stops the wait.
-- **Not ready:** lanes `planned` (they waited for a free slot) are opened in §6 and landed in this same run; `blocked` ones are listed in the report. A `jod/*` branch with no plan: ask **'No plan for `<branch>` — land it as in-place work, drop it, or leave it?'** and wait; do nothing with it until answered.
+- **Not ready:** lanes `planned` (they waited for a free slot) are opened in §6 and landed in this same run; `blocked` ones are listed in the report.
 
 ## 2. Start the lane reviews
 Once the batch is ready (§1), start a reviewer for every ready lane, in parallel ([phases/review.md](phases/review.md)). They only read, so they run while you do the in-place work; the tests wait for them.
@@ -64,6 +65,11 @@ Once, after the last merge, in the main checkout ([verify.md](../jod-engineering
 - Push `development` unless `no-push`. Never force-push, never open a PR. **Never touch `main` here.**
 - For every landed lane: stop anything registered for its worktree ([processes.md](../jod-engineering/references/processes.md) §2), remove its worktree and branch the runner's way, then delete its plan.
 - **Waiting lanes:** if plans are still `planned` (they waited for a lane slot), open the oldest now ([lanes.md](../jod-engineering/references/lanes.md) §4, steps 3–5), up to `Parallel tasks`, wait for them to finish as in §1, then land them through §2–§5 in this same run. Repeat until no `planned` or `building` lanes remain; only `blocked` lanes may stay unlanded, and they go in the report. Don't push until the whole batch is green.
+- **Sweep the rest of the branches** (after the waiting lanes, never before — they may still need theirs):
+  - **Fully merged `jod/*` lanes:** `git branch --merged development --list 'jod/*'` holds lanes whose work is already in `development` (including ones landed by hand); skip `jod/ship-read/*`, handled below. For each, stop anything registered for its worktree, remove the worktree if one still exists, delete the branch with `git branch -d` (safe: it refuses unmerged work), and delete a leftover plan.
+  - **Stale `jod/ship-read/*`:** these are throwaway release-check branches from an interrupted `/jod-ship`. Confirm in `git worktree list --porcelain` that none is checked out, then `git branch -D <branch>` each and prune worktrees.
+  - **Unmerged `jod/*` branches:** never delete here. They were handled in §1 — a 'drop' answer was deleted there; a 'keep' answer stays and goes in the report.
+  - **Never** delete `development`, `main`, the current branch, or any branch with unmerged work that wasn't explicitly dropped.
 - Delete in-place plans whose work is now committed, and `.claude/plans/` if it's empty.
 - Every process you started is stopped ([processes.md](../jod-engineering/references/processes.md) §2).
 
@@ -73,7 +79,10 @@ Report as a land log ([report.md](../jod-engineering/references/report.md) → `
 - **Fixes:** the incident note of each fix lane ([report.md](../jod-engineering/references/report.md) → `/jod-fix`).
 - **Waited for:** builders you waited on, with their status when they finished.
 - **Not landed:** each task left `blocked` (or `building` after a user stop), and why.
+- **Branches cleaned:** the merged lanes, stale `jod/ship-read/*` branches and any branch dropped on your answer, with their worktrees removed.
+- **Branches left:** any `jod/*` branch you chose to keep, or left unmerged, with the reason.
 - **Left alone:** uncommitted changes that aren't yours.
 - **Processes:** `0 left running`, or what is and why.
 - **Cleanup:** the cleanup reminder line, if cleanup is due ([cleanup](../jod-cleanup/SKILL.md) §5).
-- **Next:** `/jod-ship`, with the number of commits waiting (`git log --oneline main..development`).
+- **On development:** the number of commits since `main` (`git log --oneline main..development`), as a fact, not a prompt to release.
+- **Next:** ask "What would you like to work on next?" and wait for the task. Never offer `/jod-ship` unprompted; the user decides when to release.
