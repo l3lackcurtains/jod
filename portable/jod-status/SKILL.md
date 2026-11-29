@@ -1,14 +1,13 @@
 ---
 name: jod-status
 description: "Show every jod lane and what it's waiting for: each task or fix branch with its step, builder and worktree, lanes ready to land, blocked lanes and their questions, overlapping lanes, leftovers (orphan branches, worktrees, plans), processes jod left running and who holds this repo's heavy-run lock. Read-only, except `drop <slug>` (remove a lane) and `stop` (stop leftover processes), each after a yes."
-disable-model-invocation: true
 ---
 
 # /jod-status
 
 Options: from the request (nothing = report only; `drop <slug>` = remove that lane; `stop` = stop leftover processes)
 
-A look at the lanes ([lanes.md](../jod-engineering/references/lanes.md)) and the machine ([processes.md](../jod-engineering/references/processes.md)). It runs no tests, builds or agents, and changes nothing without a yes.
+A look at the lanes ([lanes.md](../jod-engineering/references/lanes.md), full branch map in [branches.md](../jod-engineering/references/branches.md)) and the machine ([processes.md](../jod-engineering/references/processes.md)). It runs no tests, builds or agents, and changes nothing without a yes.
 
 ## Context
 - Branch: run `git branch --show-current`
@@ -30,11 +29,11 @@ A look at the lanes ([lanes.md](../jod-engineering/references/lanes.md)) and the
 - **Ready to land:** `status: built`.
 - **Blocked:** `status: blocked`, with its question and options (answer it, and the builder resumes: `/jod-task build <slug>`).
 - **Stalled:** `status: building`, but the builder is gone or exited without reporting, or no commit in a long time. Suggest resuming it with a fresh builder.
-- **Waiting:** `status: planned` (waiting for a free slot under `Parallel tasks`).
+- **Waiting:** `status: planned` (a batch lane waiting for a free slot under `Parallel tasks`; `/jod-land` opens it and lands it in the same run).
 - **Overlaps:** open lanes whose fences overlap: they'll conflict at land.
 - **Orphans:** a `jod/*` branch with no plan, a plan whose branch is gone, a worktree under `.claude/worktrees/` (or an Orca workspace) with no plan, a landed plan still on disk.
 - **Leftovers on the machine:** processes still running from finished commands; this repo's heavy-run lock older than about an hour (stale).
-- **In place:** uncommitted work in the main checkout, waiting for `/jod-land`.
+- **In place:** uncommitted work in the main checkout (a single task or fix), waiting for `/jod-land` to review and commit it.
 
 ## 3. `drop <slug>`
 1. Show what goes: the branch, its commits not on `development` (they'll be lost), the worktree and its uncommitted changes, the plan.

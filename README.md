@@ -48,11 +48,11 @@ To install for a single tool or into one project only, see [Other AI tools](#oth
 
 ```
 /jod:init         → scan the stack + patterns, ask how you work, write the profile
-/jod:task <task>  → plan → build on its own branch (a lane), test-first, with a drift alarm → done
-/jod:fix <bug>    → reproduce → root cause → hunt the same bug → build the fix in a lane → done
+/jod:task <task>  → plan → build in place (a batch gets one lane each), test-first, with a drift alarm → done
+/jod:fix <bug>    → reproduce → root cause → hunt the same bug → build in place (a batch gets a lane each) → done
 /jod:status       → every lane: status, steps, builder, overlaps, leftovers · drop a lane
 /jod:cleanup      → scan → ask what to remove → remove in behaviour-neutral groups → record
-/jod:land         → review every lane in parallel → then each lane: test → live check → merge · full suites once → push
+/jod:land         → wait for the batch → review ready lanes in parallel → commit in-place work → each lane: test → live check → merge · full suites once → push
 /jod:ship         → release review + deploy audit in parallel → release cleanup → one clean checkout: full gate + production check → development into main
 ```
 
@@ -103,11 +103,11 @@ flowchart LR
 | Stage | What happens |
 |---|---|
 | ⚙️ **init** | Scan the repo, ask how you work, write `.claude/jod.md`. |
-| 📝 **plan** | Appetite, scope fence, patterns to copy, impact map, overlap check against other lanes. Then run all steps (the default) or go step by step. |
-| 🛤️ **lane** | A standard task or fix gets its own branch (`jod/<type>/<slug>`) and worktree, built by its own builder: an Orca worker, a subagent, or the session itself. Quick tasks work in place. |
-| 🔨 **build** → 🚧 | Tests first, copying the closest siblings; only the test being written runs. The checkpoint stops on drift (files outside the fence, a new dependency, 2× the size) and asks with two options and a recommendation. Each step is committed on the lane branch. |
+| 📝 **plan** | Appetite, scope fence, patterns to copy, impact map, overlap check against other lanes. Then all steps run, without a run-mode question. |
+| 🛤️ **lane** | Only when several tasks or fixes arrive together: one `jod/<type>/<slug>` branch and worktree per task, each with its own builder. A single task works in place on `development`, with no lane branch. |
+| 🔨 **build** → 🚧 | Tests first, copying the closest siblings; only the test being written runs. The checkpoint stops on drift (files outside the fence, a new dependency, 2× the size) and asks with two options and a recommendation. In a lane, each step is committed on the lane branch; in-place work stays uncommitted. |
 | ✅ **done** | Coverage re-checked, lessons into the profile, lane marked ready to land. |
-| 📦 **land** | Reviews of every ready lane in parallel (a doubt pass for risky steps; findings fixed on the lane). Then each lane one at a time: related tests and typecheck, the live check, merge into `development`. Then the full suites once, and push. `/jod:status` shows where every lane stands. |
+| 📦 **land** | Waits for the whole batch, reviews ready lanes in parallel (a doubt pass for risky steps; findings fixed on the lane), commits in-place work. Then each lane one at a time: related tests and typecheck, the live check, merge into `development` — all pending lanes land in one run. Then the full suites once, and push. `/jod:status` shows where every lane stands. |
 | 🚀 **ship** | Release review and deploy audit in parallel, release cleanup, then the full gate and the production check in one clean checkout (one install), rollback plan, then `development` into `main`. |
 | 🧹 **cleanup** | On the cadence you chose: dead code, stale comments, orphaned files, asking before anything goes. |
 
@@ -127,12 +127,12 @@ Renamed in 1.14: `/jod:setup` is now `/jod:init`, and `/jod:commit` is now `/jod
 | Command | What it does |
 |---|---|
 | `/jod:init [refresh]` | Scan the repo, ask how you work, write or update the profile (runner, builder and reviewer agents with optional models, `Parallel tasks`), offer hard guards (deny rules and hooks) and, with Orca, an `orca.yaml` (setup and archive scripts, `node_modules` shared into lanes). `refresh` upgrades a 1.x profile and its plans |
-| `/jod:task <task>` | Sized first. A **quick** task (≈3 files, one code layer, no schema, contract, permission or money change) is built in place: a 3-line plan, the focused test red → green, a short report, no questions. Anything bigger gets a plan (as many steps as the work needs, checked for overlap with other lanes), then a **lane**: its own branch `jod/feat/<slug>` and worktree, where a builder builds each step test-first and commits it. You can start another task while it builds. Testing, review and merging happen in `/jod:land` |
-| `/jod:task plan\|build\|done …` | Run one phase on its own; `build <slug>` resumes a lane with a fresh builder |
-| `/jod:fix <symptom>` | Reproduce, trace the root cause backward, hunt the same bug across the repo, then build the fix like a task (in place, or in a `jod/fix/<slug>` lane): a regression test that fails first, the fix, a revert check. Testing and merging happen in `/jod:land` |
+| `/jod:task <task>` | Work mode is decided from the request: **one task builds in place on `development`** (no lane branch, no builder, no commits); **several tasks given together get a lane each** (`jod/feat/<slug>` branch + worktree + builder), up to `Parallel tasks`. A quick task (≈3 files, one layer, no risk surface) gets a 3-line plan; a bigger one gets a plan with steps and an impact map. All steps run without asking. Testing, review, commits and merging happen in `/jod:land` |
+| `/jod:task plan\|build\|done …` | Run one phase on its own; `build <slug>` resumes a plan (a lane or in-place work) with a fresh builder |
+| `/jod:fix <symptom>` | Reproduce, trace the root cause backward, hunt the same bug across the repo, then build the fix like a task: **one fix in place on `development`; a batch gets a lane each** (`jod/fix/<slug>`). A regression test fails first, then the fix, then a revert check. Testing and merging happen in `/jod:land` |
 | `/jod:status [drop <slug>\|stop]` | Every lane at a glance: status, steps done, commits ahead, whether its builder is still running, blocked questions, overlapping lanes, orphan branches or worktrees, processes jod left running and the heavy-run lock. Read-only; `drop` removes a lane and `stop` stops leftover processes, each after a yes |
 | `/jod:cleanup [area] [kind]` | Find bad comments, unused code, unused files, dependencies and config; ask what to remove; remove it in behaviour-neutral groups with before/after test counts; record the date. The task, land and ship reports remind you when the cadence chosen in init has passed |
-| `/jod:land [<slug>…]` | Step 1, and where work gets tested. First a reviewer for every ready lane, in parallel (a fresh session on the run's agent); fixes go back to the lane. Then the in-place work, and each lane one at a time: catch up, related tests and typecheck, the live check, merge into `development`. Then the full suites once (red: nothing that broke it lands), push, and remove the landed lanes. Never touches `main` |
+| `/jod:land [<slug>…]` | Step 1, and where work gets tested. Waits for the batch's builders, opens lanes that waited for a slot, then starts a reviewer for every ready lane in parallel (a fresh session on the run's agent); fixes go back to the lane. Commits the in-place work, and lands every ready lane one at a time: catch up, related tests and typecheck, the live check, merge into `development`. Then the full suites once (red: nothing that broke it lands), push, and remove the landed lanes. Never touches `main` |
 | `/jod:ship` | Step 2, and the only way into `main`: a release review across commits and a deploy audit, run in parallel (read-only); a release cleanup of what those commits add or leave behind (asks first); small fixes on `development`, anything bigger blocks and goes through `/jod:fix`; then the full gate and a production check (runs the release as production does: direct, Compose, Kubernetes…) in one clean checkout with one install; a rollback plan; then merge `development` into `main` |
 
 The **`engineering`** skill is conventions, not a command: there is no `/jod:engineering`. It loads automatically whenever Claude builds or reviews code, and every jod command reads it. It holds the standards:
@@ -196,7 +196,7 @@ See the examples: [an established monorepo](examples/established-monorepo.md) an
 
 2.0 changes how work flows; your profile and plans carry over with one command.
 - **Renamed:** `/jod:setup` is now `/jod:init`, `/jod:commit` is now `/jod:land` (the old names still run the new ones until 2.1). `/jod:task test` and `/jod:task check` are gone: testing and live checks happen in `/jod:land`.
-- **Lanes:** standard tasks and fixes now build on their own `jod/<type>/<slug>` branch and worktree, several at once; quick ones still work in place. Nothing reaches `development` except through `/jod:land`.
+- **Lanes are for batches:** one task or fix works in place on `development`; several given together get a `jod/<type>/<slug>` branch and worktree each. `/jod:land` waits for the batch and lands all of it. Nothing reaches `development` except through `/jod:land`.
 - **Run `/jod:init refresh`** in each repo. It adds the runner, agents and `Parallel tasks` to the profile, replaces watch-mode commands, caps test workers, turns old plans into lanes (or offers to land them in place), and, with Orca, offers an `orca.yaml`.
 - **Add `.claude/worktrees/`** to `.gitignore` (next to `.claude/plans/`).
 
@@ -235,8 +235,18 @@ jod/fix/y  ─┼─/jod:land─▶ development ──/jod:ship──▶ main �
 in place   ─┘                          (the only way in)
 ```
 
-- All work lands on `development`, through `/jod:land`. Standard tasks and fixes build on their own `jod/<type>/<slug>` branch in its own worktree; quick ones work in place. Builders commit only on their own lane branch, never push it, never merge it.
-- `/jod:land` tests each lane on its own before merging it, then runs the full suites once on the result. If they go red, the merges are undone (the lanes keep their commits) and the lane that broke them stays out.
+| Branch / checkout | Created by | Used for | Ends at |
+|---|---|---|---|
+| `development` | `/jod:init` if it is missing | integration: in-place edits, land's commits, lane merges | long-lived |
+| no branch (in place) | — | a single task/fix, editing on `development` uncommitted | `/jod:land` commits the files |
+| `jod/<type>/<slug>` | `/jod:task` / `/jod:fix` for a batch | one task per branch and worktree; its builder commits each step | `/jod:land` merges into `development`, then deletes it |
+| `jod/ship-read/<sha>` | `/jod:ship` under Orca | read-only release review and deploy audit at a pinned sha | deleted by `/jod:ship` after the checks |
+| `main` | already in the repo | release only: `development` merged by `/jod:ship` | long-lived; pushed by ship |
+
+The full map — who commits where, per command and per step, plus the hard rules — is in [branches.md](skills/engineering/references/branches.md).
+
+- All work lands on `development`, through `/jod:land`. A single task or fix works in place on `development`, uncommitted; a batch gets one `jod/<type>/<slug>` branch and worktree per task, where builders commit only on their own lane branch, never push or merge it.
+- `/jod:land` waits for the whole batch, tests each lane on its own before merging it, then runs the full suites once on the result. If they go red, the merges are undone (the lanes keep their commits) and the lane that broke them stays out.
 - Nothing is ever committed directly to `main`, and there are no PRs. `/jod:ship` is the only thing that merges `development` into `main`.
 - Before merging, `/jod:ship` proves the release runs **the way production runs it**, whether that's a direct process, Docker Compose, Kubernetes or serverless. It builds from a clean checkout with production-like config, starts the app, smoke-tests it and shuts it down. If any of that can't be verified, it blocks.
 
@@ -255,7 +265,7 @@ At most `Parallel tasks` lanes build at once (default 2), and test runs in `/jod
 ## Design choices
 
 - **For one to three engineers.** Sign-offs, reviewer assignment, PR templates, RFCs for small changes and coverage targets are left out on purpose.
-- **Cheap by default.** Small tasks work in place, with no lane. Edits go through the edit tool, not shell scripts. Builders run only the test they're writing; related tests and one incremental typecheck (never a background watcher) run once per lane in `/jod:land`, and the full suites once per land. Live checks use a request or script before a browser. The review runs once per lane, in `/jod:land`, with a doubt pass only for risky steps. Guides load only when a phase needs them.
+- **Cheap by default.** A single task works in place on `development`, with no lane; lanes open only for a batch. Edits go through the edit tool, not shell scripts. Builders run only the test they're writing; related tests and one incremental typecheck (never a background watcher) run once per lane in `/jod:land`, and the full suites once per land. Live checks use a request or script before a browser. The review runs once per lane, in `/jod:land`, with a doubt pass only for risky steps. Guides load only when a phase needs them.
 - **Light on your machine.** No watchers. Every dev server or container jod starts is registered in `~/.jod/processes.json` and stopped before the report (`Processes: 0 left running`); the next jod command sweeps anything left. Full suites and builds take a per-repo lock, so only one runs at a time in each project — other projects can run alongside — with test workers capped at half the cores.
 - **Restart instead of grinding.** After two failed rounds, the builder writes a handoff into the plan file and stops; a fresh builder resumes from it.
 - **Profile beats plugin.** When they disagree, your profile wins.

@@ -1,6 +1,6 @@
 ---
 name: fix
-description: "Fix a bug properly. Reproduce it, trace the root cause backward, search for the same bug elsewhere, then build the fix like a task, on its own branch (a lane) or in place when it's small: a regression test that fails first, the fix, and a revert check. Testing, review and merging happen in /jod:land."
+description: "Fix a bug properly. Reproduce it, trace the root cause backward, search for the same bug elsewhere, then build the fix like a task: in place on `development` for a single fix (never on `main`), on its own branch only when several fixes arrive together. A regression test fails first, then the fix, then a revert check. Testing, review and merging happen in /jod:land."
 argument-hint: "<symptom, error, pasted log, URL, screenshot path, issue id or fix slug>"
 disable-model-invocation: true
 ---
@@ -9,12 +9,12 @@ disable-model-invocation: true
 
 Bug report: `$ARGUMENTS`
 
-A fix runs like [`/jod:task`](../task/SKILL.md): the same sizing, lanes, runners, builders and hand-over to `/jod:land`. Only the front is different: instead of planning a feature, it proves the bug and its cause. **No fix before the root cause is shown with evidence.**
+A fix runs like [`/jod:task`](../task/SKILL.md): the same work-mode decision (one fix in place; a batch of fixes in lanes), sizing, runners, builders and hand-over to `/jod:land`. Only the front is different: instead of planning a feature, it proves the bug and its cause. The full branch map, with who commits where, is in [branches.md](../engineering/references/branches.md). **No fix before the root cause is shown with evidence.**
 
-Read `.claude/jod.md` (the profile), the `engineering` skill, and [verify.md](../engineering/references/verify.md); sweep leftover processes ([processes.md](../engineering/references/processes.md) §3). Fixes follow the surrounding code's patterns ([patterns.md](../engineering/references/patterns.md)): no new style or helper when one already exists. A plan slug (`.claude/plans/<slug>.md` with `kind: fix` exists): resume its lane from §5 ([lanes.md](../engineering/references/lanes.md) §8).
+Read `.claude/jod.md` (the profile), the `engineering` skill, and [verify.md](../engineering/references/verify.md); sweep leftover processes ([processes.md](../engineering/references/processes.md) §3). Fixes follow the surrounding code's patterns ([patterns.md](../engineering/references/patterns.md)): no new style or helper when one already exists. A plan slug (`.claude/plans/<slug>.md` with `kind: fix` exists): resume its work from §5 ([lanes.md](../engineering/references/lanes.md) §8): in its lane if it has a branch, in place if not.
 
 ## 1. Reproduce
-Diagnosis runs in the main checkout and leaves it exactly as found (`engineering` §2, "Git while working"): temporary logging is reverted, bisects run in a temporary worktree. Pick the cheapest way that shows the bug, and record exactly what you saw:
+Diagnosis runs on `development` in the main checkout and leaves it exactly as found (`engineering` §2, "Git while working"): temporary logging is reverted, bisects run in a temporary worktree. Pick the cheapest way that shows the bug, and record exactly what you saw:
 - **a failing test** (preferred, since it becomes the regression test);
 - **the running app,** as the role that hit the bug (check it's the current build; see [check.md](../land/phases/check.md); anything you start gets registered and stopped: [processes.md](../engineering/references/processes.md) §2);
 - **a read-only data query** (respect the profile's database rules);
@@ -39,23 +39,22 @@ Before planning, so the fix covers every place at once. If the fix changes a con
 - **List every real occurrence** with `path:line`. Each one is fixed in this fix, or left with a reason.
 
 ## 4. Size and plan
-Size it like a task ([task](../task/SKILL.md) "Size it once"), counting the occurrences: **quick** (about 3 files, one layer, no risk surface) builds in place; anything else is **standard** and gets a lane, `jod/fix/<slug>`.
-- **Quick:** a 3-line plan (cause, files, the regression test) and go.
-- **Standard:** write `.claude/plans/<slug>.md` in the main checkout with the lane header ([lanes.md](../engineering/references/lanes.md) §3: `kind: fix`, `branch: jod/fix/<slug>`, `status: planned`, the fence = the files of the fix and of every occurrence), then: symptom, reproduction, cause with evidence, the fix, the occurrences, the regression tests, the live check for `/jod:land`. Run the overlap check (lanes.md §4.1). Show it and wait for OK when the profile's "Plan approval" says to.
+Decide the work mode like a task ([task](../task/SKILL.md) "Decide the work mode"): **one fix works in place on `development`** (no lane branch, no builder, uncommitted; never on `main`); **several fixes given together get a lane each**, `jod/fix/<slug>`. Then size for plan depth, counting the occurrences: **quick** (about 3 files, one layer, no risk surface) uses a 3-line plan (cause, files, the regression test); anything else is **standard** and uses the full plan below.
+- **Standard:** write `.claude/plans/<slug>.md` in the main checkout: `kind: fix`, `status: planned`, the fence = the files of the fix and of every occurrence; add `branch: jod/fix/<slug>` only for a batch lane ([lanes.md](../engineering/references/lanes.md) §3). Then: symptom, reproduction, cause with evidence, the fix, the occurrences, the regression tests, the live check for `/jod:land`. For a batch, run the overlap check (lanes.md §4.1). Show it and wait for OK when the profile's "Plan approval" says to.
 
 ## 5. Regression test, then fix
-In the lane's worktree by the lane's builder ([lanes.md](../engineering/references/lanes.md) §4–§5, the runner's way), or in place for a quick fix:
+In the lane's worktree by the lane's builder for a batch fix ([lanes.md](../engineering/references/lanes.md) §4–§5, the runner's way), or in place on `development` for a single fix:
 1. Write the regression test and run it **before** the fix, alone, with the focused test command. It must fail with the bug's symptom, not with a setup or import error.
 2. Fix the cause, not the symptom, with the smallest change. A fix deep in one domain may go to the specialist agent, briefed with the failing test and the cause ([agents.md](../engineering/references/agents.md) §3). No refactor or redesign in a bug fix; propose it separately. See the test pass.
 3. **Revert check:** undo the fix once and confirm the test goes red again; restore it.
 4. Fix each occurrence from §3 the same way, each with its test.
 5. In a lane, commit: the fix and its test together, each occurrence group as its own commit, in the repo's style (`fix(scope): …`). Run the build checkpoint (drift alarm) before each commit.
-6. **Two failed fixes:** stop. Write what you tried and learned into the plan, set `status: blocked`, and question the design with the user. A quick fix in place: save it as a plan now, put your `git diff` of the files you changed into its handoff notes, and restore those files, so `/jod:land` doesn't pick up a broken attempt.
+6. **Two failed fixes:** stop. Write what you tried and learned into the plan, set `status: blocked`, and question the design with the user. A fix in place: save it as a plan now, put your `git diff` of the files you changed into its handoff notes, and restore those files, so `/jod:land` doesn't pick up a broken attempt.
 
 These focused runs, the reproduction and the revert check are the only test runs in a fix: the related tests, typecheck, full suites and live check run in `/jod:land`.
 
 ## 6. Report
-Set the plan's `status: built` (lanes.md §7), then report as an incident note ([report.md](../engineering/references/report.md) → `/jod:fix`), in this order:
+Set the plan's `status: built` (for a lane, also close it per lanes.md §7), then report as an incident note ([report.md](../engineering/references/report.md) → `/jod:fix`), in this order:
 - **Symptom:** what the user saw.
 - **Cause:** one line, with `path:line`.
 - **Fix:** what changed, and where (the lane `jod/fix/<slug>` with its commits, or in place).

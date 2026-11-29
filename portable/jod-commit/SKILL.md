@@ -1,7 +1,6 @@
 ---
 name: jod-commit
 description: "Renamed to /jod-land. Kept until 2.1 so existing habits and docs keep working: it runs /jod-land with the same arguments."
-disable-model-invocation: true
 ---
 
 # /jod-commit (renamed)

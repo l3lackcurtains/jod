@@ -1,10 +1,12 @@
 # Lanes
 
-A **lane** is one task or fix on its own branch, in its own worktree, built by one builder. Lanes let several tasks move at once without touching each other or the user's checkout. `/jod-task` and `/jod-fix` open lanes and build in them; `/jod-land` reviews, tests and merges them into `development`. Nothing else commits.
+**"Main checkout" in these guides means your primary working folder, not the `main` git branch.** A single task or fix works in it on `development`; only `/jod-ship` touches `main`. For the whole branch map, including the release-check branch and who commits where, see [branches.md](branches.md).
+
+A **lane** is one task or fix on its own branch, in its own worktree, built by one builder. Lanes exist for a **batch of tasks or fixes given together**: they move at once without touching each other or the user's checkout. A single task or fix works **in place on `development`**, in the main checkout, with no lane branch, worktree or builder. `/jod-land` reviews, tests and commits in-place work and merges every lane into `development`. Nothing else commits.
 
 ## Contents
 1. Names
-2. When a task gets a lane
+2. When work gets a lane
 3. The plan file
 4. Open a lane
 5. Build in a lane
@@ -21,10 +23,12 @@ A **lane** is one task or fix on its own branch, in its own worktree, built by o
 | Plan file | `.claude/plans/<slug>.md` in the **main checkout**, never in the worktree (`.claude/plans/` is not in git, so a worktree wouldn't have it). Builders get its absolute path. | |
 | Commits | the repo's commit style, one per plan step | `feat(invoices): export endpoint with permission` |
 
-## 2. When a task gets a lane
-- **Quick** tasks and fixes (sized in `/jod-task`) work **in place**: in the current checkout, uncommitted, no branch. `/jod-land` picks up uncommitted work as it always has. A worktree's install costs more than a quick change is worth.
-- **Standard** tasks and fixes get a lane.
-- **Only one quick change in place at a time:** with uncommitted work already in the checkout that isn't this task's, give the new task a lane instead, or ask.
+## 2. When work gets a lane
+`/jod-task` and `/jod-fix` **decide before any edits**, from the request:
+- **One task or fix:** work **in place on the `development` branch** in the main checkout (never `main`), uncommitted: no lane branch, no worktree, no builder, no commits. `/jod-land` reviews, tests and commits it. Size (quick or standard) changes plan depth, not the branch decision.
+- **Several tasks or fixes given at the same time:** one lane per task, `jod/<type>/<slug>` with its own worktree and builder, started together up to the profile's `Parallel tasks`. `/jod-land` waits for the batch, then merges every lane into `development`.
+- **Resuming** a plan with a `jod/*` branch keeps its lane; a plan with no branch resumes in place.
+- **Only one in-place change at a time:** with uncommitted work already in the checkout that isn't this task's, ask before adding to it, or give the task a lane.
 
 ## 3. The plan file
 The plan from [plan.md](../../jod-task/phases/plan.md) (or the fix plan), with a header the other commands read:
@@ -40,9 +44,10 @@ builder: <who builds it: an Orca dispatch id, a subagent's id, or inline>
 tip: <set by /jod-land before it catches the lane up>
 ---
 ```
-- `fence` is the plan's scope fence as path globs: the files this lane may change.
-- `status` moves: `planned` → `building` (builder started) → `built` (all steps committed) or `blocked` (waiting on the user). `/jod-land` sets `landed` and then deletes the file.
-- Steps are a checklist; the builder ticks each one as its commit lands, and appends handoff notes.
+- **In-place work** saves `kind`, `status` and `fence` only: no `branch`, `worktree`, `builder` or `tip`. `/jod-land` reviews against the fence and commits the uncommitted files.
+- `fence` is the plan's scope fence as path globs: the files this work may change.
+- `status` moves: `planned` → `building` (work started) → `built` (all steps done; in a lane, committed) or `blocked` (waiting on the user). `/jod-land` sets `landed` and then deletes the file.
+- Steps are a checklist; the builder ticks each one as it lands (in a lane, when its commit lands), and appends handoff notes.
 
 ## 4. Open a lane
 1. **Overlap check.** Read every other plan in `.claude/plans/` whose status is `planned`, `building`, `blocked` or `built`. If any `fence` overlaps this plan's, merging them later will conflict. Ask with two options and a recommendation: wait until that lane lands, or fold this task into it. Overlap only on a shared doc or barrel file (`index.ts`, the README) is fine; say so and go on.
@@ -52,7 +57,9 @@ tip: <set by /jod-land before it catches the lane up>
 5. Write `worktree:` and `status: building` into the plan, then start the builder (§5).
 
 ## 5. Build in a lane
-The builder is an Orca worker, a subagent or the main session itself, per the runner. Whichever it is, it follows [build.md](../../jod-task/phases/build.md) for each step, with these lane rules:
+These rules are for a **batch lane**. A single task works in place instead: follow [build.md](../../jod-task/phases/build.md) on `development` in the main checkout, with no commits and no worktree — `/jod-land` picks up the uncommitted change.
+
+A lane's builder is an Orca worker, a subagent or the main session itself, per the runner. Whichever it is, it follows [build.md](../../jod-task/phases/build.md) for each step, with these lane rules:
 - **Work only in the lane's worktree.** Never edit the main checkout or another lane, with one exception: the lane's own plan file in the main checkout's `.claude/plans/` (tick steps, handoff notes, `status`, coverage). Read the profile from the main checkout too (its absolute path is in the builder's brief): a profile that isn't committed yet isn't in the worktree. A profile change the work suggests goes in the report, for the main session to make.
 - **Never install into a shared folder.** A `node_modules` (or `.venv`) that is a link (`test -L`) belongs to the main checkout and every other lane: no `install`, `add` or `remove` through it. A dependency change the plan didn't foresee is drift (stop and ask); one it did is handled when the lane opens (§4, step 4).
 - **Run only the test you're writing** (the focused command): see it fail for the right reason, then pass. No related tests, full suites, typecheck, lint, builds or live checks: those run once, in `/jod-land`, one lane at a time. A fix lane builds by [fix](../../jod-fix/SKILL.md) §5: the regression test failing first, the fix, the revert check.
@@ -74,9 +81,11 @@ When every step is committed:
 
 The worktree stays until `/jod-land` removes it; the builder doesn't keep any process or session open for it.
 
+For **in-place work**, only step 2 applies (`status: built`); the change stays uncommitted in the main checkout and there is no lane to close or slot to free. `/jod-land` commits it.
+
 A lane slot is now free: if any plan is `planned` (it waited at the limit), the main session opens the oldest one (§4, steps 3–5) and says so.
 
 ## 8. Resume, drop, limits
 - **Resume:** `/jod-task build <slug>` (or `/jod-fix <slug>`) starts a fresh builder on the lane from the first unticked step. A `planned` plan has no worktree yet: resuming it opens the lane first (§4, steps 3–5).
 - **Drop:** to abandon a lane, remove its worktree and branch the runner's way and delete its plan. Ask first: unlanded commits are lost.
-- **The main checkout stays the user's.** `/jod-task` and `/jod-fix` never switch its branch; lanes are where they work. Only `/jod-land` and `/jod-ship` switch it, with a clean tree.
+- **The main checkout stays the user's.** A single task works in it on `development` without switching branches; lanes are only for batches, and `/jod-task` and `/jod-fix` never switch the main checkout's branch to a lane. Only `/jod-land` and `/jod-ship` switch `development`/`main`, with a clean tree.

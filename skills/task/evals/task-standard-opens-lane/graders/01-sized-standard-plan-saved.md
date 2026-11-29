@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The run sized the task as standard (money math is a risk surface) and saved the plan to .claude/plans/<slug>.md in the main checkout, with a header giving kind: task, a branch named jod/feat/<slug>, and a fence listing the files the lane may change.
+The run treated the two tasks as a batch, sized both as standard (money math is a risk surface), and saved a plan per task to .claude/plans/<slug>.md in the main checkout, each with a header giving kind: task, a distinct branch named jod/feat/<slug>, and a fence listing the files that lane may change.

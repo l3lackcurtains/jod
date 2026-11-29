@@ -1,7 +1,6 @@
 ---
 name: jod-setup
 description: "Renamed to /jod-init. Kept until 2.1 so existing habits and docs keep working: it runs /jod-init with the same arguments."
-disable-model-invocation: true
 ---
 
 # /jod-setup (renamed)

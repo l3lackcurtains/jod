@@ -2,7 +2,7 @@
 
 Goal: a plan the user approves before any code is written.
 
-**A quick task** (sized in [SKILL.md](../SKILL.md)) stops here: write the 3-line plan (what, files, how it's checked) and go to build, in place (no lane). Skip the steps below.
+**A quick task** (sized in [SKILL.md](../SKILL.md)) stops here: write the 3-line plan (what, files, how it's checked) and go to build, in place (no lane). Skip the steps below. A single standard task also builds in place; use the full steps below, but only a batch of tasks gets lane fields in the plan.
 
 **Approval follows the profile's "Plan approval":**
 - `always`: every plan waits for OK, quick ones included.
@@ -51,13 +51,7 @@ Everything that waits follows the steps below.
    - **Manual check:** which pages or flows to check, and as which roles.
    - **Risks,** and anything outside code (vendor settings, prices, DNS, compliance).
    - **No placeholders:** each step names its files and how it's checked. Not "handle edge cases" or "add validation"; say which ones.
-6. **Check overlap** with the other open lanes ([lanes.md](../../jod-engineering/references/lanes.md) §4.1): if a fence overlaps, ask whether to wait or fold this task into that lane before going on.
-7. **Ask how to run it.** Show the plan, then ask one question: "How should I run these N steps?"
-   - **Run all steps (Recommended):** the builder builds and commits every step back to back on the lane, with a status line after each. It stops only for a stop-and-ask, the drift alarm, or 2 failed rounds.
-   - **Step by step:** after each step, show its status and wait for "next" (or for changes).
+6. **Check overlap** with the other open lanes, for a batch lane ([lanes.md](../../jod-engineering/references/lanes.md) §4.1): if a fence overlaps, ask whether to wait or fold this task into that lane before going on. Skip for in-place work.
+7. **Approve, then run all steps.** Show the plan and wait for OK as the profile's "Plan approval" requires (above); the user may answer with changes to the plan — revise it and show it again. Then the builder builds and commits **every step, back to back**, on the lane, with a status line after each. It stops only for a stop-and-ask, the drift alarm, or 2 failed rounds. **Don't ask how to run the steps and don't offer step-by-step:** all steps run. A stop by the user (Esc) still stops the run.
 
-   The user can also answer with changes to the plan; revise it, and ask again.
-
-   **No answer means run all steps.** That covers a headless or scheduled run, a question that can't be shown, or one that's dismissed without a choice. A stop by the user (Esc) is not a "no answer": stop.
-
-   **Save it** as `.claude/plans/<slug>.md` in the main checkout (keep `.claude/plans/` out of git), with the header from [lanes.md](../../jod-engineering/references/lanes.md) §3 (`kind: task`, the branch, `status: planned`, the fence as path globs), the step checklist and the chosen mode. Every lane has one: the builder works from it, ticks steps and appends handoff notes; `/jod-task build <slug>` resumes from it; `/jod-land` reviews against it, then deletes it.
+   **Save it** as `.claude/plans/<slug>.md` in the main checkout (keep `.claude/plans/` out of git). A batch lane gets the full header from [lanes.md](../../jod-engineering/references/lanes.md) §3 (`kind: task`, the branch, `status: planned`, the fence as path globs); a single in-place task saves `kind: task`, `status: planned` and the fence, with **no `branch` or `worktree`**. Include the step checklist. The plan is how work is tracked: steps are ticked, `/jod-task build <slug>` resumes from it, and `/jod-land` reviews against it, then deletes it.

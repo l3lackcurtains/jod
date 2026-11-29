@@ -2,7 +2,7 @@
 
 Goal: the approved plan (or the current step) implemented on every layer, tests first.
 
-**Where:** a standard task builds in its lane's worktree, by the lane's builder, under [lanes.md](../../jod-engineering/references/lanes.md) §5 (only that worktree, only the focused test, a commit per step, never push or merge). A quick task builds in place and leaves its change uncommitted.
+**Where:** a single task builds **in place on `development`**, in the main checkout (not on `main`): no lane branch, worktree or builder, and the change stays uncommitted for `/jod-land`. A task in a batch builds in its lane's worktree, by that lane's builder, under [lanes.md](../../jod-engineering/references/lanes.md) §5 (only that worktree, only the focused test, a commit per step, never push or merge).
 
 **A step the plan gives to a specialist agent:** brief it with this phase's rules ([agents.md](../../jod-engineering/references/agents.md) §3), then take its work back through the checkpoint (step 8) as if you'd written it. Steps 1–7 below are what the brief asks of it.
 

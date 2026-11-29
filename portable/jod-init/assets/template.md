@@ -54,7 +54,7 @@ Full gate (`/jod-ship`):
 - Never stage: `<.env*, generated files, worktrees, …>`.
 
 ## Local environment
-- Dev servers: `<the user runs them; never start them>` / `<Claude may start: commands, ports>`.
+- Dev servers: `<the user runs them; never start them>` / `<the agent may start: commands, ports>`.
 - Database: `<local / SHARED or PRODUCTION: reads only, writes need an explicit yes>`. How to run a read-only check: `<…>`.
 - Queues/cache: `<local instance on …; never point dev at production's>`.
 - Manual check: `<URLs, test accounts/roles, browser tool>`.

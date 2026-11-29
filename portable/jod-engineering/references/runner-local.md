@@ -1,6 +1,6 @@
 # Runner: local (subagents or inline)
 
-For `Runner: subagents` (the tool can start subagents, like Claude Code's Agent tool) and `Runner: inline` (it can't: the main session does everything itself). Both use plain git worktrees. This is also the fallback whenever Orca isn't available.
+For `Runner: subagents` (the tool can start subagents) and `Runner: inline` (it can't: the main session does everything itself). Both use plain git worktrees. This is also the fallback whenever Orca isn't available.
 
 ## Open a lane
 In the main checkout:
@@ -13,7 +13,7 @@ git fetch --quiet && git worktree add -b jod/<type>/<slug> .claude/worktrees/<sl
 
 ## Start the builder
 - **Subagents:** start one subagent per lane, in the background, with the spec below, and keep working with the user. Never two builders in one worktree. The subagent's prompt is self-contained: the worktree's absolute path, the branch, the absolute paths of the plan and the profile (both in the main checkout); "follow the jod task skill's build phase (a fix lane: the jod fix skill's §5) and the jod engineering skill's lanes guide (`references/lanes.md`) §5–§7 for every step"; the rules repeated (only this worktree, absolute paths for every file; only the focused test; commit each step on the branch; never push or merge). When it needs a decision, it stops and returns `BLOCKED: <question, two options, a recommendation>`; when done, it returns the commits, the focused test results, the coverage table and anything noticed.
-- **Models:** with subagents, the profile's `Builder agent` and `Reviewer agent` may name a model; pass it when starting the subagent (Claude Code: the Agent tool's `model`), otherwise inherit the session's.
+- **Models:** with subagents, the profile's `Builder agent` and `Reviewer agent` may name a model; pass it when starting the subagent (the tool's subagent model option), otherwise inherit the session's.
 - **Inline:** build the lane yourself, step by step, in the worktree (absolute paths; run commands with the worktree as the working directory). One lane at a time: a second task waits as `planned` until this one is built, unless the user opens another session for it.
 
 ## While it runs

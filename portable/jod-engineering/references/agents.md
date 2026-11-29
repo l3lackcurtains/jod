@@ -2,11 +2,11 @@
 
 A domain agent (a database, Kubernetes, mobile, framework or security specialist) often does a step better than a generalist. jod hands it the work, not the control: the plan, the scope fence, the tests and the proof stay with jod.
 
-Only when the tool can start subagents (Claude Code: the Agent tool). Otherwise do the work yourself and skip this file.
+Only when the tool can start subagents. Otherwise do the work yourself and skip this file.
 
 ## 1. Find them
 - **The profile first:** its "Agents" section maps areas to agents (e.g. `apps/api → nestjs-developer`, `migrations → postgres-pro`) and lists any to avoid. It wins.
-- **Otherwise, what's available now:** the agent types the tool lists (Claude Code: the Agent tool's list, which includes `.claude/agents/`, `~/.claude/agents/` and plugin agents). Read each description; don't guess from the name alone.
+- **Otherwise, what's available now:** the agent types the tool lists. Read each description; don't guess from the name alone.
 - **Pick by the work, not the repo:** match the step's layer, stack and version (a NestJS endpoint → a NestJS agent; a slow query → a Postgres agent; a Compose file → a Docker agent). No clear match, or only a generic one (general-purpose, catch-all): do it yourself.
 
 ## 2. When to hand over

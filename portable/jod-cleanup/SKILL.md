@@ -1,7 +1,6 @@
 ---
 name: jod-cleanup
 description: "Find and remove what the codebase no longer needs: bad comments, unused code, unused files, dependencies, config and leftovers. Scans read-only, asks what to remove, removes it in behaviour-neutral groups with proof, and records when it last ran so the other commands can remind you."
-disable-model-invocation: true
 ---
 
 # /jod-cleanup

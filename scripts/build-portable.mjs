@@ -28,7 +28,7 @@ function transform(text) {
   t = t.replace(/^---\n([\s\S]*?)\n---\n/, (_, fm) => {
     const lines = fm
       .split('\n')
-      .filter((l) => !/^(argument-hint|user-invocable):/.test(l))
+      .filter((l) => !/^(argument-hint|user-invocable|disable-model-invocation):/.test(l))
       .map((l) => l.replace(/^name: (\S+)$/, (_m, n) => `name: jod-${n}`))
     return `---\n${lines.join('\n')}\n---\n`
   })
@@ -52,6 +52,12 @@ function transform(text) {
   t = t.replace(/ask one AskUserQuestion:/g, 'ask one question:')
   t = t.replace(/Use AskUserQuestion:/g, 'Ask the user:')
   t = t.replace(/AskUserQuestion/g, 'a question to the user')
+  // Tool-specific examples that mean nothing in other tools
+  t = t.replace('Only when the tool can start subagents (Claude Code: the Agent tool).', 'Only when the tool can start subagents.')
+  t = t.replace("the agent types the tool lists (Claude Code: the Agent tool's list, which includes `.claude/agents/`, `~/.claude/agents/` and plugin agents)", "the agent types the tool lists")
+  t = t.replace("(the tool can start subagents, like Claude Code's Agent tool)", '(the tool can start subagents)')
+  t = t.replace("(Claude Code: the Agent tool's `model`)", "(the tool's subagent model option)")
+  t = t.replace('<Claude may start: commands, ports>', '<the agent may start: commands, ports>')
   // Claude Code permission settings: only where the tool has an equivalent
   t = t.replace(
     'Then offer the hard guards as ready `.claude/settings.json` snippets.',
@@ -147,6 +153,18 @@ for (const s of skills) {
     files.set(join(out, `jod-${s}`, rel), transform(readFileSync(file, 'utf8')))
   }
 }
+
+// A short orientation file for people browsing portable/ instead of the source skills.
+files.set(join(out, 'README.md'), `# Portable jod skills
+
+Generated from \`skills/\` by \`node scripts/build-portable.mjs\`. Do not edit these files by hand: change the source skill and rebuild.
+
+- Install into a project: \`bash install.sh --project opencode\` (or \`install.ps1 -Targets opencode -Project\`) from a jod checkout; other targets are listed in \`install.sh\`.
+- Install globally: \`bash install.sh all\`.
+- Update installed copies: rerun the installer. It replaces each \`jod-*\` skill folder.
+
+See \`jod-engineering/references/branches.md\` for the branch map and which command uses each branch.
+`)
 
 if (isCheck) {
   const stale = [...files].filter(([p, c]) => !existsSync(p) || readFileSync(p, 'utf8').replace(/\r\n/g, '\n') !== c)

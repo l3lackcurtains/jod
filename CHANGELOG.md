@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **One explicit branch map.** `engineering/references/branches.md` lists every branch (`development`, `main`, `jod/<type>/<slug>` lanes, the throwaway `jod/ship-read/*`, detached release checkouts), which command creates and deletes each one, who commits where per step, the hard rules, and how to read the state. Linked from task, fix, land, ship, status, the engineering guide and the README.
+- **Branches are for batches only.** A single `/jod:task` or `/jod:fix` now works in place on `development` (never `main`) — no lane branch, worktree or builder — and leaves the change uncommitted for `/jod:land`. A lane (`jod/<type>/<slug>`) opens per task only when several tasks arrive together. Size decides plan depth, not branching.
+- **`/jod:land` lands the whole batch.** It waits for the batch's builders, opens lanes that waited for a slot, and lands all pending lanes plus in-place work into `development` in one run, with one full gate before the push.
+- **`/jod:task` no longer asks how to run a plan.** After plan approval, every step runs back to back; the "run all steps or step by step" question and step-by-step mode are gone. Plan approval still follows the profile.
+- **Land and ship decisions are now explicit.** Every ask has a verbatim prompt and stops for the answer (silence is not a yes); 'trivial conflict', 'real finding', the overwrite-check trigger, ship's 'small fix vs BLOCK' rule and the docs-only skip of the release review have concrete definitions instead of judgment calls.
 - **Weakened tests now fire the drift alarm during the build.** After each step the builder reads the diff of touched test files, not just `git diff --stat`: a deleted case, loosened assertion, `.skip`/`.only`, or a mock of the code under test stops the step for a decision. Previously these were only caught by review and `/jod:land`'s overwrite check.
 - **The heavy-run lock is per repo, not per machine.** It lives in the repo's shared git dir, so every worktree of that project serializes its full suites and gate, while other projects on the same machine can run theirs at the same time under the half-core cap. `/jod:status` reports this repo's owner.
 

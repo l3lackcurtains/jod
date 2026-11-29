@@ -1,7 +1,6 @@
 ---
 name: jod-init
 description: "Create or refresh this repo's Jod profile (.claude/jod.md). Scans the stack and existing patterns, shows what it found, asks how you want to work (mode, workflow, safety, rigor, which patterns are canonical), then writes the profile every Jod skill follows. Works for new, growing and established projects."
-disable-model-invocation: true
 ---
 
 # /jod-init
@@ -77,7 +76,7 @@ Ask the user: at most 2 rounds of up to 4 questions each.
   - is the local database shared or production (then read-only)?
   - does pushing `main` deploy (then confirm the timing first)?
 - **Rigor:**
-  - **Plan approval:** always / fast path for small changes (recommended) / only for multi-step work. Once a plan is approved, `/jod-task` asks whether to run all its steps or go step by step; no answer means run all.
+  - **Plan approval:** always / fast path for small changes (recommended) / only for multi-step work. Once a plan is approved, `/jod-task` runs all its steps without asking again.
   - **Tests:** test-first where it pays (recommended) / tests after, in the same change / only for logic and bugs.
 - **Lanes:** how many tasks may build at once (`Parallel tasks`; recommend 2), and, with Orca and more than one agent CLI, which agent builds and which reviews (a reviewer that isn't the builder's model catches more). Optionally a model and effort per role (a cheaper model for builders, a stronger one for reviewers); default: each agent's own.
 - **Orca setup** (runner `orca` only): offer to write `orca.yaml` ([runner-orca.md](../jod-engineering/references/runner-orca.md) "`orca.yaml`"): the setup script (env files, install), the archive script (what to stop per worktree), and whether to share `node_modules` into lanes instead of installing in each (recommended when lanes rarely change dependencies). Show the file; write it only on a yes.

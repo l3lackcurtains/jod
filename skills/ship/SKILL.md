@@ -9,7 +9,9 @@ disable-model-invocation: true
 
 Options: `$ARGUMENTS` (`verdict-only` = run the review and the checks, report, don't merge)
 
-Step 2 of 2. `/jod:land` (step 1) reviews work and commits it to `development`; `/jod:ship` releases `development` to `main`. **This is the only place `main` is touched.** No PRs, no other branches into `main`. The branch names, how production runs, and whether pushing `main` deploys all come from `.claude/jod.md` (defaults: `development` → `main`).
+**Asks:** one short question that names the decision, the options and your recommendation, then stop and wait. Silence is not a yes. Use the prompts below verbatim where given.
+
+Step 2 of 2. `/jod:land` (step 1) reviews work and commits it to `development`; `/jod:ship` releases `development` to `main`. **This is the only place `main` is touched.** No PRs, no other branches into `main`. The branch names, how production runs, and whether pushing `main` deploys all come from `.claude/jod.md` (defaults: `development` → `main`). The full branch map, including the throwaway release-check branch, is in [branches.md](../engineering/references/branches.md).
 
 ## Context
 - Branch: !`git branch --show-current`
@@ -19,7 +21,7 @@ Step 2 of 2. `/jod:land` (step 1) reviews work and commits it to `development`; 
 
 ## 1. Preconditions
 - **Branch:** you must be on `development`. On any other branch, stop: side branches go into `development` first (`/jod:land` does that).
-- **Uncommitted changes:** stop and say "run `/jod:land` first". Don't commit them here. **Profile-only fast path:** if `.claude/jod.md` is the only uncommitted path (a profile edit, no code), offer to commit just that file on `development` as `chore(profile): <what changed>` after an explicit yes, then continue. Never widen this to code, plans or other files.
+- **Uncommitted changes:** stop and say "run `/jod:land` first". Don't commit them here. **Profile-only fast path:** if `.claude/jod.md` is the only uncommitted path (a profile edit, no code), ask **'Commit only `.claude/jod.md` as `chore(profile): <what changed>` and continue?'** and wait; on yes, commit just that file on `development`, then continue. On no, stop and say run `/jod:land` first. Never widen this to code, plans or other files.
 - **In sync:** run `git fetch`. `development` must be pushed and level with `origin/development`. `main` must not have commits that `development` lacks, apart from earlier release merges (`git log --no-merges development..origin/main` must be empty). If it has any, stop and report them: someone touched `main` directly.
 - **Something to ship:** if nothing is waiting (`git log main..development`), say so and stop.
 
@@ -30,7 +32,7 @@ Two checks only read the release, so they run side by side while you do the clea
   - cross-commit issues (§4): lanes that interact, leftovers, half-finished work, backfills, breaking API fields, permission changes;
   - [principles](../engineering/references/principles.md) gaps that only show across the release: missing indexes, unscoped queries, non-idempotent writes, schema changes that break existing data.
 
-  Skip it only if every waiting commit is docs- or config-only; say so.
+  Skip it only if **every** waiting commit changes just Markdown/docs, comments, or non-executable config that no runtime, build or deploy step reads. Any code, dependency, schema, migration, env, Docker/CI or `.claude/jod.md` change means run it. When skipping, list the files that qualified.
 - **Deploy audit** of `git diff main...$S`:
   - **Env vars:** are new ones in the production env example? Are they set on the server? Does each fail at startup when missing, rather than falling back? (Grep for `env.X || '…'` / `?? '…'` on secrets, auth, CORS and URLs.)
   - **Dependencies:** changes, and anything imported at runtime but installed only for development.
@@ -51,9 +53,9 @@ While the checks run: [cleanup](../cleanup/SKILL.md) with the `release` scope ov
 ## 3b. Take the findings back
 When both checks have reported, remove the read-only checkout. Release the check workers first (Orca: `orca orchestration worker-release --dispatch <id>` for each): on Windows their open terminals keep the folder locked. Then Orca: `orca worktree rm --worktree branch:jod/ship-read/<short S> --force --json` and `git branch -D jod/ship-read/<short S>`; otherwise `git worktree remove --force <path>`. `--force` is safe here: nobody worked in it, so anything uncommitted in it came from other tools (a code indexer's cache). On Windows a long path can fail with `Filename too long`: confirm the path is this throwaway checkout in `git worktree list --porcelain`, remove it with `rm -rf <path>` (Git Bash) or `rmdir /s /q <path>` (cmd), then `git worktree prune`, and confirm no worktree remains at that path.
 - **`verdict-only`:** list the findings and the fixes they'd need; change nothing.
-- **Keep findings you'd bet on** (confidence ≥ 80) and confirm each in the code yourself.
-- **A small, real fix** (quick-sized: a few lines, one layer, no risk surface): fix it on `development` with a regression test, run the focused test, commit `fix(scope): …`, push. The gate below tests it with everything else.
-- **Anything bigger** is a **BLOCK**: it goes through `/jod:fix` (a lane) and `/jod:land`, then `/jod:ship` again. Never build a feature-sized fix inside a release.
+- **Keep findings with confidence ≥ 80**; confirm each in the code yourself by opening the cited lines and tracing the failure scenario before acting on it. Pre-existing defects are 'Noticed, not done'.
+- **Small fix:** ≤ 20 changed lines in one file, no new dependency, and no change to money/auth/permission/data/schema/migration/env/infra/deploy code or to the profile, with a regression test you can run. Fix it on `development` with that test, run the focused test, commit `fix(scope): …`, push. The gate below tests it with everything else.
+- **Anything else is a BLOCK**, including a finding you can't classify: it goes through `/jod:fix` (a lane) and `/jod:land`, then `/jod:ship` again. Never build a feature-sized fix inside a release.
 - Deploy-audit items that are steps, not bugs (set an env var, run a migration), go into the runbook.
 - **What the checks didn't see:** the cleanup and fix commits made since `$S`. Review and deploy-audit `git diff $S..development` yourself, with the same lists (it's small: deletions, a dependency removed, a fix or two), before the gate.
 
@@ -69,11 +71,11 @@ Everything heavy runs once, in one place, holding the heavy-run lock ([processes
 4. **Clean up:** stop everything the gate started, remove the clean checkout (`git worktree remove --force <path>`: it holds only build output; on Windows long paths use the `rm -rf` + `git worktree prune` fallback in §3b), release the lock.
 
 **Verdict:** a table of each check → pass/fail (with counts, or the first error), then **RELEASE** or **BLOCK**.
-- A production check that couldn't run (no Docker, no cluster access) counts as **BLOCK**. State exactly what wasn't verified; the user may accept the risk explicitly.
+- A production check that couldn't run (no Docker, no cluster access) counts as **BLOCK**. State exactly what wasn't verified; the user may accept the risk explicitly in chat ('accept the risk: <what wasn't verified>'), and you record that acceptance in the report.
 - On BLOCK: list the fixes needed, offer `/jod:fix`, and stop.
 
 ## 5. Release (on RELEASE, unless `verdict-only`)
-If pushing `main` deploys (per the profile), first show the commits, the deploy audit and the post-deploy steps, and ask "Release to production now?". Proceed only on a yes. Otherwise, running `/jod:ship` is the go-ahead.
+If pushing `main` deploys (per the profile), first show the commits, the deploy audit and the post-deploy steps, and ask **'Release to production now? yes/no'**; stop and wait — proceed only on a yes. Otherwise, running `/jod:ship` is the go-ahead.
 
 ```
 git checkout main && git pull --ff-only origin main
