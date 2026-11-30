@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.3
+- **Real `/jod-*` commands for OpenCode (and Orca's `opencode2` agent).** OpenCode registers `commands/*.md` as slash commands, not `SKILL.md` files, so a command typed into a chat was plain text and the model often improvised a short version of the workflow instead of running it. `scripts/build-portable.mjs` now generates `portable/commands/jod-*.md` whose body is the full skill (plus a note for its linked files), and `install.sh` / `install.ps1` install them for the `opencode` target, with `--commands-only` / `-CommandsOnly` for repos that already have project-local skills. **Prefer `--project opencode`:** the commands travel with the repo and its worktrees instead of the home config folder; project commands take precedence over global ones. Old jod stubs in the project's legacy singular `command/` folder are removed so they cannot shadow the new commands. Pick the command from the `/` menu rather than typing the name as text.
+
 ## 2.0.2
 - **One explicit branch map.** `engineering/references/branches.md` lists every branch (`development`, `main`, `jod/<type>/<slug>` lanes, the throwaway `jod/ship-read/*`, detached release checkouts), which command creates and deletes each one, who commits where per step, the hard rules, and how to read the state. Linked from task, fix, land, ship, status, the engineering guide and the README.
 - **Branches are for batches only.** A single `/jod:task` or `/jod:fix` now works in place on `development` (never `main`) — no lane branch, worktree or builder — and leaves the change uncommitted for `/jod:land`. A lane (`jod/<type>/<slug>`) opens per task only when several tasks arrive together. Size decides plan depth, not branching.

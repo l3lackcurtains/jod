@@ -5,10 +5,12 @@
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/l3lackcurtains/jod/main/install.ps1))) -Targets agents,zcode
 #
 # Targets (default: agents): agents, zcode, claude, cursor, opencode, copilot, gemini, all (= agents + zcode)
-# -Project installs into the current repo instead of your home folder.
+# -Project installs into the current repo instead of your home folder (recommended for opencode).
+# -CommandsOnly installs only the /jod-* OpenCode command files (skills already installed elsewhere).
 param(
   [string[]]$Targets = @('agents'),
-  [switch]$Project
+  [switch]$Project,
+  [switch]$CommandsOnly
 )
 $ErrorActionPreference = 'Stop'
 $repo = 'l3lackcurtains/jod'
@@ -24,6 +26,24 @@ function Get-SkillDir([string]$target) {
     'copilot'  { if ($Project) { Join-Path $base '.github\skills' } else { Join-Path $HOME '.copilot\skills' } }
     'gemini'   { Join-Path $base '.gemini\skills' }
     default    { throw "unknown target: $target" }
+  }
+}
+
+# Only OpenCode has this split: a SKILL.md is loaded by the model on demand, while
+# <config>/commands/*.md are the real slash commands. The singular folder is legacy.
+function Get-CommandDir([string]$target) {
+  $base = if ($Project) { (Get-Location).Path } else { $HOME }
+  switch ($target) {
+    'opencode' { if ($Project) { Join-Path $base '.opencode\commands' } else { Join-Path $HOME '.config\opencode\commands' } }
+    default    { $null }
+  }
+}
+
+function Get-LegacyCommandDir([string]$target) {
+  $base = if ($Project) { (Get-Location).Path } else { $HOME }
+  switch ($target) {
+    'opencode' { if ($Project) { Join-Path $base '.opencode\command' } else { Join-Path $HOME '.config\opencode\command' } }
+    default    { $null }
   }
 }
 
@@ -44,15 +64,39 @@ if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'portable'))) {
 
 try {
   $skills = Get-ChildItem $src -Directory -Filter 'jod-*'
+  $commandSrc = Join-Path $src 'commands'
+  $commands = if (Test-Path $commandSrc) { Get-ChildItem $commandSrc -File -Filter 'jod-*.md' } else { @() }
   foreach ($t in $expanded) {
-    $dest = Get-SkillDir $t
-    New-Item -ItemType Directory -Force -Path $dest | Out-Null
-    foreach ($s in $skills) {
-      $target = Join-Path $dest $s.Name
-      if (Test-Path $target) { Remove-Item $target -Recurse -Force }
-      Copy-Item $s.FullName $target -Recurse
+    $commandDir = Get-CommandDir $t
+    if ($CommandsOnly -and -not $commandDir) {
+      Write-Warning "jod: $t has no /jod-* command files; use the opencode target (or omit -CommandsOnly)"
+      continue
     }
-    Write-Host "jod: installed $($skills.Count) skills -> $dest"
+    if (-not $CommandsOnly) {
+      $dest = Get-SkillDir $t
+      New-Item -ItemType Directory -Force -Path $dest | Out-Null
+      foreach ($s in $skills) {
+        $target = Join-Path $dest $s.Name
+        if (Test-Path $target) { Remove-Item $target -Recurse -Force }
+        Copy-Item $s.FullName $target -Recurse
+      }
+      Write-Host "jod: installed $($skills.Count) skills -> $dest"
+    }
+    if ($commandDir -and $commands.Count -gt 0) {
+      New-Item -ItemType Directory -Force -Path $commandDir | Out-Null
+      foreach ($c in $commands) {
+        $target = Join-Path $commandDir $c.Name
+        if (Test-Path $target) { Remove-Item $target -Force }
+        Copy-Item $c.FullName $target
+      }
+      # Old jod command stubs in the legacy singular folder would shadow these.
+      $legacyDir = Get-LegacyCommandDir $t
+      if ($legacyDir -and (Test-Path $legacyDir)) {
+        Get-ChildItem $legacyDir -File -Filter 'jod-*.md' | Remove-Item -Force
+        if (-not (Get-ChildItem $legacyDir -Force)) { Remove-Item $legacyDir -Force }
+      }
+      Write-Host "jod: installed $($commands.Count) commands -> $commandDir"
+    }
   }
   Write-Host 'jod: next, run /jod-init (or ask your agent to use the jod-init skill) in your repo.'
 } finally {

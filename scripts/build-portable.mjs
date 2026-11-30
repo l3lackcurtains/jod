@@ -11,6 +11,9 @@
 //   - `/jod:<skill>` commands become `/jod-<skill>`; links follow the renamed folders
 //   - Claude Code-only syntax is rewritten: `$ARGUMENTS`, inline !`cmd` context,
 //     and the `argument-hint` / `user-invocable` frontmatter keys
+//   - commands/ holds real OpenCode slash commands (`/jod-land`), because OpenCode
+//     only registers command/*.md as slash commands; a SKILL.md is loaded by the
+//     model on demand, so typing /jod-land in a chat would otherwise be plain text
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -139,11 +142,6 @@ for (const file of docs.filter((f) => /\.(md|sh|ps1|ya?ml)$/.test(f))) {
     if (new RegExp(`/jod[:-]${old}\\b|jod-${old}\\b`).test(body)) problems.push(`${relative(root, file)}: /jod:${old} is now /jod:${now}`)
 }
 
-if (problems.length) {
-  console.error('Skill problems:\n  ' + problems.join('\n  '))
-  process.exit(1)
-}
-
 // evals/ are for developing jod (skill-creator / `claude plugin eval`), not for users.
 const files = new Map()
 for (const s of skills) {
@@ -154,17 +152,70 @@ for (const s of skills) {
   }
 }
 
+// OpenCode slash commands. OpenCode does not register a SKILL.md as a /command:
+// skills are loaded by the model on demand, so `/jod-land` typed into a chat (or
+// into Orca) is just text. Files in <config>/commands/ are real slash commands, so
+// each jod command gets one whose body IS the skill text — the workflow is delivered
+// with the command instead of a one-line "go use the skill" hint the model can ignore.
+function frontmatterValue(text, key) {
+  const fm = text.match(/^---\n([\s\S]*?)\n---\n/)
+  const m = fm && fm[1].match(new RegExp(`^${key}: (.*)$`, 'm'))
+  if (!m) return ''
+  if (/^".*"$/.test(m[1])) {
+    try { return JSON.parse(m[1]) } catch { /* use the raw value */ }
+  }
+  return m[1]
+}
+
+const commandSkills = skills.filter((s) => s !== 'engineering')
+for (const s of commandSkills) {
+  const text = transform(readFileSync(join(src, s, 'SKILL.md'), 'utf8'))
+  const description = frontmatterValue(text, 'description')
+  const body = text.replace(/^---\n[\s\S]*?\n---\n/, '').trim()
+  const name = `jod-${s}`
+  // OpenCode command templates execute !`shell` blocks and substitute $ARGUMENTS/$1.
+  // The portable skills contain neither, but guard the inlined body all the same.
+  if (body.includes('!`')) problems.push(`${s}/SKILL.md: a command template cannot contain a !\` shell block`)
+  files.set(join(out, 'commands', `${name}.md`), [
+    '---',
+    `description: ${JSON.stringify(description)}`,
+    '---',
+    '',
+    `Run the /${name} workflow now. The complete skill instructions are included below — follow them exactly, in order. Do not improvise a shorter version, skip a phase, or reply without doing the work.`,
+    '',
+    'Arguments: $ARGUMENTS',
+    '',
+    `**Linked files.** The instructions below link to reference and phase files relative to the folder holding \`${name}/SKILL.md\` (for example \`../jod-engineering/references/principles.md\` or \`phases/check.md\`). When a step says to read one, find the installed jod skills in one of these places and resolve the link from there:`,
+    '',
+    '- `.opencode/skills/`, `.agents/skills/` or `.claude/skills/` in this project',
+    '- `~/.config/opencode/skills/`, `~/.claude/skills/` or `~/.agents/skills/` globally',
+    '',
+    `If your tools include a \`skill\` tool, calling \`skill({ name: "${name}" })\` loads the same instructions and resolves those links for you — prefer it. Read \`.claude/jod.md\` (the project profile) whenever the workflow says to.`,
+    '',
+    '---',
+    '',
+    body,
+    '',
+  ].join('\n'))
+}
+
 // A short orientation file for people browsing portable/ instead of the source skills.
 files.set(join(out, 'README.md'), `# Portable jod skills
 
 Generated from \`skills/\` by \`node scripts/build-portable.mjs\`. Do not edit these files by hand: change the source skill and rebuild.
 
-- Install into a project: \`bash install.sh --project opencode\` (or \`install.ps1 -Targets opencode -Project\`) from a jod checkout; other targets are listed in \`install.sh\`.
+- Install into a project (recommended): \`bash install.sh --project opencode\` (or \`install.ps1 -Targets opencode -Project\`) from a jod checkout; other targets are listed in \`install.sh\`.
 - Install globally: \`bash install.sh all\`.
 - Update installed copies: rerun the installer. It replaces each \`jod-*\` skill folder.
+- \`commands/\` holds OpenCode slash commands: the \`opencode\` target also installs these into \`.opencode/commands/\` for a project install (or \`~/.config/opencode/commands/\` globally). Use \`--commands-only\` when the skills are already installed elsewhere.
 
 See \`jod-engineering/references/branches.md\` for the branch map and which command uses each branch.
 `)
+
+if (problems.length) {
+  console.error('Skill problems:\n  ' + problems.join('\n  '))
+  process.exit(1)
+}
 
 if (isCheck) {
   const stale = [...files].filter(([p, c]) => !existsSync(p) || readFileSync(p, 'utf8').replace(/\r\n/g, '\n') !== c)

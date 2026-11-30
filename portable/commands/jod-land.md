@@ -1,0 +1,100 @@
+---
+description: "Step 1 of 2. Land finished work on development: in-place changes made on development by a single task or fix, and every lane (jod/* branch) from a batch. Waits for the whole batch, reviews each one against its plan, tests it, live-checks it, commits in-place work and merges every lane into development, runs the full suites once and pushes. This is where work gets tested. Never touches main."
+---
+
+Run the /jod-land workflow now. The complete skill instructions are included below — follow them exactly, in order. Do not improvise a shorter version, skip a phase, or reply without doing the work.
+
+Arguments: $ARGUMENTS
+
+**Linked files.** The instructions below link to reference and phase files relative to the folder holding `jod-land/SKILL.md` (for example `../jod-engineering/references/principles.md` or `phases/check.md`). When a step says to read one, find the installed jod skills in one of these places and resolve the link from there:
+
+- `.opencode/skills/`, `.agents/skills/` or `.claude/skills/` in this project
+- `~/.config/opencode/skills/`, `~/.claude/skills/` or `~/.agents/skills/` globally
+
+If your tools include a `skill` tool, calling `skill({ name: "jod-land" })` loads the same instructions and resolves those links for you — prefer it. Read `.claude/jod.md` (the project profile) whenever the workflow says to.
+
+---
+
+# /jod-land
+
+Options: from the request (slugs = land only those lanes; `no-push` = merge but don't push)
+
+**Asks:** one short question that names the decision, the options and your recommendation, then stop and wait. Silence is not a yes. Use the prompts below verbatim where given.
+
+One run lands the whole pending batch: uncommitted work on `development`, every lane the batch opened, and any `jod/*` branch that still holds task commits. Step 1 of 2: `/jod-land` keeps `development` reviewed and green; `/jod-ship` (step 2) is the only thing that releases it to `main`. No PRs. `/jod-task` and `/jod-fix` only build: **the review, the tests, the live check and the merge all happen here.** The branch names (defaults `development` and `main`), commit style and never-stage list come from `.claude/jod.md`; lanes and runners from [lanes.md](../jod-engineering/references/lanes.md), and the full branch map with who commits where from [branches.md](../jod-engineering/references/branches.md).
+
+## Context
+- Branch: run `git branch --show-current`
+- vs origin: run `git status -sb | head -1`
+- Changes: run `git status --short || true`
+- Lanes and their work: run `for b in $(git branch --format='%(refname:short)' --list 'jod/*' 2>/dev/null); do printf '%s %s commits ahead of development\n' "$b" "$(git rev-list --count development..$b)"; done`
+- Plans: run `ls .claude/plans 2>/dev/null || echo "none"`
+- Left running by jod: run `cat ~/.jod/processes.json 2>/dev/null || echo "none"`
+
+## 1. Start
+- **Sweep** leftover processes ([processes.md](../jod-engineering/references/processes.md) §3).
+- **Be in the main checkout, on `development`.**
+  - **On `main`:** never commit there. Move uncommitted work with `git stash`, `git checkout development`, `git stash pop`. If `development` doesn't exist yet, ask **'Create `development` from `main` and push it?'** and wait; on yes, `git checkout -b development main && git push -u origin development`.
+  - **On another branch** (a spike the user made by hand): commit its work there as in §3, then merge it into `development` like a lane (§4, steps 4–5).
+  - Run `git pull --ff-only`.
+- **Find the work:**
+  - **In place:** uncommitted changes in this checkout (a single task or fix, or the user's own edits), with the matching `status: built` plan if one exists, except files a `blocked` in-place plan names (a fix that failed twice): leave those for it. Every uncommitted path here is work to land — don't leave any behind on a successful run.
+  - **Lanes ready to land:** plans in `.claude/plans/` with `status: built` whose branch exists (only the slugs given, if any), oldest first.
+  - **Branches with work:** beyond the ready lanes above, scan every `jod/*` branch, including ones with no plan or a stale status, for commits `development..<branch>`. A branch with commits holds task work: show its count and ask **'`<branch>` has N commits ahead of `development` and no ready plan — land it (recommended), keep it, or drop it?'** and wait. On 'land it', write a short plan (`kind`, `branch`, `status: built`, title and steps from the commits) and land it through §2–§5; on 'keep', leave it and report it; on 'drop', stop anything registered for it, remove its worktree and delete the branch with `git branch -D` — only after that explicit yes.
+  - **Nothing:** only if there is no in-place work, no branch with commits, no ready lane, and no `building` or `planned` lane (or in-progress in-place task): say "nothing to land; ready for a new task" and stop.
+- **Wait for the batch:** if any plan is `building` (or an in-place task is still running), wait until every task in this batch is `built` or `blocked` before §2 — never land half a batch. With slugs given, wait only for those. Check builder state the runner's way and post a status line like `waiting for 2 builders: <slugs>`. If a builder has exited without reporting, ask **'Builder for `<slug>` stopped without reporting: resume it, or land the ready ones now?'** and wait. A `blocked` task is left out and reported; it doesn't hold the batch forever. A user stop (Esc) stops the wait.
+- **Not ready:** lanes `planned` (they waited for a free slot) are opened in §6 and landed in this same run; `blocked` ones are listed in the report.
+
+## 2. Start the lane reviews
+Once the batch is ready (§1), start a reviewer for every ready lane, in parallel ([phases/review.md](phases/review.md)). They only read, so they run while you do the in-place work; the tests wait for them.
+
+## 3. In-place work
+1. **Know the change.** Read the full diff (`git diff`, plus `git status` for new files) and group it into logical units, one per feature or fix. Changes you didn't make or plan (another session's work, accidental edits): list them and ask **'Include `<paths>` in this land?'** (default: no), then wait; leave them out and list them under 'Left alone' unless the answer is yes.
+2. **Review** with [review.md](../jod-engineering/references/review.md) against its plan (the plan file, or the one in this conversation), with the doubt pass for its risky decisions ([phases/doubt.md](phases/doubt.md)). **Real** = a defect with a concrete failure scenario in code this change touched, confirmed in the code; a style preference, a pre-existing defect or a hypothetical is not real (report it as 'Noticed, not done'). Fix real findings with a regression test per bug; skip the rest with a one-line reason.
+3. **Test** ([phases/test.md](phases/test.md)) and **live check** if a user sees it ([phases/check.md](phases/check.md)).
+4. **Overwrite check:** `git diff --numstat`. Flag any file with **≥ 10 deleted lines and more deletions than additions**, and any test file with deletions: open `git show HEAD:<file>` and confirm no test case, assertion or helper was silently dropped (a rewrite, not an edit). Restore what was lost and note it in the report.
+5. **Stage explicitly** (never `git add -A` or `git add .`). Never stage env files (except examples), secrets, worktrees, scratch or debug files, build output, or anything on the profile's never-stage list. Glance at the staged diff for secrets.
+6. **Commit** in the logical groups, in the repo's style (`git log --oneline -15`), with a short bullet body of what and why (use a heredoc). A refactor or rename goes in its own commit, before the feature; tests go with the logic they cover; never a commit that doesn't build.
+
+## 4. Each lane, one at a time
+**Land every ready lane in this run**, not just the first: after each merge, `development` holds that lane plus all the lanes landed before it, and the gate (§5) checks the whole batch. Lanes are tested one after another, never in parallel: each test run is real load on the user's machine. A lane enters this loop once its review is done and its fixes are committed (§2); take them in plan order, oldest first, as they become ready.
+
+Note the landing point first: `git rev-parse HEAD` on `development`, after §3.
+
+1. **Catch up.** Record the lane's own tip in its plan first (`tip: <git rev-parse <branch>>`), then, in the lane's worktree, `git merge development` (it now holds the lanes landed before this one). **Trivial** = a textual conflict where both sides' edits can be kept verbatim with no behavioral choice (e.g. two lanes adding different lines to a README). Anything else — overlapping edits to the same code lines, one side changing code while the other changes its test or expectation, a dependency or schema change, or any choice about which behavior wins — is **not trivial**: stop and ask **'Conflict in `<file>` lines `<a>–<b>`: keep ours, keep theirs, or combine? I recommend `<x>`.'** and wait. Never guess. The recorded tip is what lets §5 take a lane back out cleanly.
+2. **Review done:** its findings are fixed on the lane or skipped with a reason ([phases/review.md](phases/review.md) §4). A lane the review blocked stays out.
+3. **Test** in the lane's worktree ([phases/test.md](phases/test.md)) on the files the lane changed (`git diff --name-only development...<branch>`), then the **overwrite check** on `git diff --numstat development...<branch>`, then the **live check** for steps the plan tags user-visible ([phases/check.md](phases/check.md) says where: the lane's worktree when jod may start dev servers, otherwise right after the merge in step 4).
+   - **Red:** fix it in the lane's worktree (a regression test per bug, committed on the lane). **Red that won't go green** in two rounds: set the plan's `status: blocked` with what failed, leave the lane unmerged, and go on to the next lane.
+4. **Merge** it into `development` in the main checkout: `git merge --no-ff <branch> -m "Merge <branch>: <plan title>"`. A live check that runs after the merge and fails undoes just this merge (`git reset --keep HEAD^`, which leaves the lane branch as it was) and sends the lane back.
+5. Set the plan's `status: landed`.
+
+## 5. The full gate for what landed
+Once, after the last merge, in the main checkout ([verify.md](../jod-engineering/references/verify.md) "Per change", heavy-run lock held), for the packages touched since the landing point (`git diff --name-only <landing point>..HEAD`): the full suites of every touched package, plus the typecheck and build of every touched app, with exact counts. Lint only the changed files, without auto-fix.
+- **Green:** go on.
+- **Red:** find what broke it: map the failing files to the lanes that touched them; if that doesn't identify one, `git bisect` over the merges since the landing point. If the culprit is in-place work (committed before the landing point), fix it on `development` with a regression test and re-run the gate; don't reset past the landing point. Otherwise undo the lane merges with `git reset --keep <landing point>`. Set the culprit's plan to `status: blocked` with the failure. Every lane landed after the culprit caught up with a `development` that held it, so reset each of those branches to the `tip` recorded in its plan (in its worktree: `git reset --keep <tip>`), then land them again from §4.1 without the culprit, and re-run the gate. **Never push red.**
+
+## 6. Push and clean up
+- Push `development` unless `no-push`. Never force-push, never open a PR. **Never touch `main` here.**
+- For every landed lane: stop anything registered for its worktree ([processes.md](../jod-engineering/references/processes.md) §2), remove its worktree and branch the runner's way, then delete its plan.
+- **Waiting lanes:** if plans are still `planned` (they waited for a lane slot), open the oldest now ([lanes.md](../jod-engineering/references/lanes.md) §4, steps 3–5), up to `Parallel tasks`, wait for them to finish as in §1, then land them through §2–§5 in this same run. Repeat until no `planned` or `building` lanes remain; only `blocked` lanes may stay unlanded, and they go in the report. Don't push until the whole batch is green.
+- **Sweep the rest of the branches** (after the waiting lanes, never before — they may still need theirs):
+  - **Fully merged `jod/*` lanes:** `git branch --merged development --list 'jod/*'` holds lanes whose work is already in `development` (including ones landed by hand); skip `jod/ship-read/*`, handled below. For each, stop anything registered for its worktree, remove the worktree if one still exists, delete the branch with `git branch -d` (safe: it refuses unmerged work), and delete a leftover plan.
+  - **Stale `jod/ship-read/*`:** these are throwaway release-check branches from an interrupted `/jod-ship`. Confirm in `git worktree list --porcelain` that none is checked out, then `git branch -D <branch>` each and prune worktrees.
+  - **Unmerged `jod/*` branches:** never delete here. They were handled in §1 — a 'drop' answer was deleted there; a 'keep' answer stays and goes in the report.
+  - **Never** delete `development`, `main`, the current branch, or any branch with unmerged work that wasn't explicitly dropped.
+- Delete in-place plans whose work is now committed, and `.claude/plans/` if it's empty.
+- Every process you started is stopped ([processes.md](../jod-engineering/references/processes.md) §2).
+
+## Report
+Report as a land log ([report.md](../jod-engineering/references/report.md) → `/jod-land`):
+- **Landed:** a table of lane (or "in place") · commits · review (reviewer, fixed / skipped) · checks (exact counts) · live check.
+- **Fixes:** the incident note of each fix lane ([report.md](../jod-engineering/references/report.md) → `/jod-fix`).
+- **Waited for:** builders you waited on, with their status when they finished.
+- **Not landed:** each task left `blocked` (or `building` after a user stop), and why.
+- **Branches cleaned:** the merged lanes, stale `jod/ship-read/*` branches and any branch dropped on your answer, with their worktrees removed.
+- **Branches left:** any `jod/*` branch you chose to keep, or left unmerged, with the reason.
+- **Left alone:** uncommitted changes that aren't yours.
+- **Processes:** `0 left running`, or what is and why.
+- **Cleanup:** the cleanup reminder line, if cleanup is due ([cleanup](../jod-cleanup/SKILL.md) §5).
+- **On development:** the number of commits since `main` (`git log --oneline main..development`), as a fact, not a prompt to release.
+- **Next:** ask "What would you like to work on next?" and wait for the task. Never offer `/jod-ship` unprompted; the user decides when to release.

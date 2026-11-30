@@ -9,7 +9,7 @@ An engineering workflow plugin for [Claude Code](https://claude.com/claude-code)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Agent Skills](https://img.shields.io/badge/Agent%20Skills-8-success)
-![Version](https://img.shields.io/badge/version-2.0.2-orange)
+![Version](https://img.shields.io/badge/version-2.0.3-orange)
 
 </div>
 
@@ -43,6 +43,8 @@ curl -fsSL https://raw.githubusercontent.com/l3lackcurtains/jod/main/install.sh 
 ```
 
 To install for a single tool or into one project only, see [Other AI tools](#other-ai-tools).
+
+> **OpenCode and Orca's `opencode2` agent:** OpenCode does not register a skill as a `/` command — install with `--project opencode` so the repo also gets real `/jod-*` command files, then pick the command from the slash-command menu. Typing `jod cleanup` or `/jod-cleanup` as a chat message sends plain text, and the model may answer without running the workflow. See [OpenCode](#opencode-including-orcas-opencode2-agent).
 
 ## Commands at a glance
 
@@ -213,7 +215,8 @@ It's generated from `skills/` by `scripts/build-portable.mjs`.
 | `agents` (default) | `~/.agents/skills` | Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI |
 | `zcode` | `~/.zcode/skills` | ZCode |
 | `claude` | `~/.claude/skills` | Claude Code without the plugin; also OpenCode and Cursor |
-| `cursor` · `opencode` · `copilot` · `gemini` | each tool's own folder | that tool only |
+| `cursor` · `copilot` · `gemini` | each tool's own folder | that tool only |
+| `opencode` | `.opencode/skills` + `.opencode/commands` with `--project` (otherwise `~/.config/opencode/…`) | OpenCode; also installs real `/jod-*` commands |
 | `all` | `agents` + `zcode` | |
 
 ```bash
@@ -222,6 +225,22 @@ bash install.sh agents --project    # into the current repo (.agents/skills) ins
 ```
 
 Then invoke the skills the way your tool does: `/jod-init` or `/jod-task …`, or ask "use the jod-task skill to …". The project profile stays at `.claude/jod.md` in every tool.
+
+### OpenCode (including Orca's `opencode2` agent)
+
+OpenCode does **not** turn a `SKILL.md` into a slash command: skills are loaded by the model on demand, so `/jod-land` typed as a message (or `jod land`) is just plain text. The model may then improvise a short version of the workflow — or answer without running it at all. Only files in `commands/` are real `/` commands.
+
+The `opencode` target installs both the skills and, from `portable/commands/`, command files whose body *is* the skill, so the whole workflow arrives with the command. **Prefer a project install:** jod follows one profile per repo, and project commands travel with the repo (and its worktrees) instead of living in your home config folder.
+
+```bash
+bash install.sh --project opencode              # .opencode/skills + .opencode/commands in this repo (recommended)
+bash install.sh --project opencode --commands-only  # commands only, when the repo already has the skills
+bash install.sh opencode                       # global: ~/.config/opencode/skills + ~/.config/opencode/commands
+```
+
+Windows PowerShell: `-Targets opencode -Project` (add `-CommandsOnly` for commands only).
+
+Pick the command from OpenCode's `/` menu (or Orca's command chip) so its template is expanded; typing the name as text bypasses it. Project commands take precedence over global ones, and the installer removes old jod stubs from the project's legacy singular `command/` folder so they cannot shadow the new ones.
 
 Install for one family of tools only, because tools that read several folders would see jod twice. Claude Code users should stick to the plugin.
 
