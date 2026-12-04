@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.4
+- **`/jod:land` leaves only `development` and `main`.** Everything done gets reviewed and merged into `development`, however it was made: uncommitted edits in any worktree (no more 'include these paths?' question), unpushed direct commits, direct commits on `main`, and every other branch, `jod/*` or not, planned or not. Merged branches are deleted locally and on origin. The only exceptions: files that must never be committed (secrets, env, scratch, build output), blocked work you choose to keep, and branches with unrelated history or kept by the profile. Blocked work and dropping anything still ask first.
+
 ## 2.0.3
 - **Real `/jod-*` commands for OpenCode (and Orca's `opencode2` agent).** OpenCode registers `commands/*.md` as slash commands, not `SKILL.md` files, so a command typed into a chat was plain text and the model often improvised a short version of the workflow instead of running it. `scripts/build-portable.mjs` now generates `portable/commands/jod-*.md` whose body is the full skill (plus a note for its linked files), and `install.sh` / `install.ps1` install them for the `opencode` target, with `--commands-only` / `-CommandsOnly` for repos that already have project-local skills. **Prefer `--project opencode`:** the commands travel with the repo and its worktrees instead of the home config folder; project commands take precedence over global ones. Old jod stubs in the project's legacy singular `command/` folder are removed so they cannot shadow the new commands. Pick the command from the `/` menu rather than typing the name as text.
 

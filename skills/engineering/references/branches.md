@@ -1,6 +1,6 @@
 # Branches: the map and who uses them
 
-One integration branch, one release branch, short-lived lane branches for a batch, and one throwaway release-check branch. Nothing else is part of the flow.
+One integration branch, one release branch, short-lived lane branches for a batch, and one throwaway release-check branch. Nothing else is part of the flow: **any other branch or uncommitted edit, however it was made, gets reviewed and merged into `development` by `/jod:land`, so only `development` and `main` remain.**
 
 > **"Main checkout" means your primary working folder, not the `main` git branch.** In-place task and fix work is on `development`; only `/jod:ship` touches `main`. The profile (`.claude/jod.md`) can rename the two long-lived branches; the defaults below are `development` → `main`.
 
@@ -25,11 +25,11 @@ One integration branch, one release branch, short-lived lane branches for a batc
 | `/jod:task` / `/jod:fix` — decide work mode | **One task:** stay on `development` in the main checkout (check `git branch --show-current`; if on `main`, stash → `git checkout development` → pop). **Several tasks:** open one `jod/<type>/<slug>` branch per task from `development`, each in its own worktree | No |
 | `/jod:task` / `/jod:fix` — plan | Plan file in the main checkout; a batch lane gets `branch` and `worktree` fields, in-place work gets neither | No |
 | `/jod:task` / `/jod:fix` — build | In place: edit files on `development`, leave them uncommitted. In a lane: edit only in that worktree and commit each step on the lane branch | Lane steps only; never push or merge them |
-| `/jod:land` — start | Must be on `development`; waits for the batch's builders | No |
-| `/jod:land` — in-place work | Reviews, tests and live-checks the uncommitted files on `development` | Yes, in logical groups on `development` |
+| `/jod:land` — start | Must be on `development`; waits for the batch's builders; collects all uncommitted work (every worktree), unreviewed direct commits, direct commits on `main` and every other branch | Merges direct `main` commits into `development`; commits other worktrees' edits on their branch |
+| `/jod:land` — in-place work | Reviews, tests and live-checks every uncommitted file on `development`, whoever made it, plus unpushed direct commits | Yes, in logical groups on `development` |
 | `/jod:land` — lane loop, per lane | In the lane worktree: `git merge development` to catch up, then in the main checkout `git merge --no-ff <branch>` into `development` | The merge commit on `development`; then plan `status: landed`, branch and worktree deleted |
 | `/jod:land` — push | Pushes `development`; never touches `main` | No new commits |
-| `/jod:land` — leftovers | Sweeps fully merged `jod/*` branches and stale `jod/ship-read/*` branches, deleting each with its worktree; unmerged branches are kept or dropped only on your answer | No |
+| `/jod:land` — leftovers | Deletes every merged branch (any name) with its worktree and its merged copy on origin, plus stale `jod/ship-read/*`; an unmerged branch survives only as a land exception, and is dropped only on your answer | No |
 | `/jod:ship` — checks | Creates the throwaway `jod/ship-read/<sha>` branch (Orca) or a detached read-only worktree; reviewers change nothing | No |
 | `/jod:ship` — findings | A small fix is committed on `development`; anything bigger goes through `/jod:fix` and `/jod:land` | Yes, only small fixes, on `development` |
 | `/jod:ship` — gate | Runs in a detached clean checkout of `development`, not on a branch | No |
@@ -44,7 +44,7 @@ One integration branch, one release branch, short-lived lane branches for a batc
 - **Never push a lane branch**, and never switch the main checkout to one: lane work happens in its own worktree.
 - **In-place work is on `development`, never `main`.**
 - **Branches are for batches.** A single task or fix does not get a lane just because it is large or risky; size decides plan depth only.
-- **No leftovers.** Land deletes landed lane branches and worktrees, plus every fully merged `jod/*` branch and stale `jod/ship-read/*` branch it finds; ship deletes its throwaway branch at the end of a run. Unmerged work is never deleted without an explicit 'drop' answer.
+- **No leftovers.** After land, only `development` and `main` remain, apart from named exceptions (blocked and kept by you, unrelated history such as `gh-pages`, or a profile keep). Ship deletes its throwaway branch at the end of a run. Unmerged work is never deleted without an explicit 'drop' answer.
 - The main checkout belongs to the user. `/jod:task` and `/jod:fix` never change its branch; only `/jod:land` and `/jod:ship` check out `development`/`main`, with a clean tree.
 
 ## 4. Read the current state
@@ -57,4 +57,4 @@ git log --oneline main..development    # commits waiting to ship
 /jod:status                            # all of the above, plus plan status, builders and leftovers
 ```
 
-If a `jod/*` branch has no plan, `/jod:status` reports it as an orphan and `/jod:land` asks before touching it: 'land it' makes a plan and lands it, 'keep' leaves it, 'drop' deletes it after a yes. A `jod/ship-read/*` branch left behind means a `/jod:ship` run was interrupted before its §3b cleanup; land's leftover sweep confirms no worktree uses it, then `git branch -D` it.
+If a branch has no plan, `/jod:status` reports a `jod/*` one as an orphan and `/jod:land` writes it a plan and lands it. A `jod/ship-read/*` branch left behind means a `/jod:ship` run was interrupted before its §3b cleanup; land's leftover sweep confirms no worktree uses it, then `git branch -D` it.
