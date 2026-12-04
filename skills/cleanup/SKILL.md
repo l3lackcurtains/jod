@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: "Find and remove what the codebase no longer needs: bad comments, unused code, unused files, dependencies, config and leftovers. Scans read-only, asks what to remove, removes it in behaviour-neutral groups with proof, and records when it last ran so the other commands can remind you."
+description: "Find and remove what the codebase no longer needs: bad comments, unused code, unused files, dependencies, config and leftovers. Scans read-only, asks what to remove, removes it in behaviour-neutral groups with proof, lands it on development, and records when it last ran so the other commands can remind you."
 argument-hint: "[release | path or area] [comments|code|files|deps|all]"
 disable-model-invocation: true
 ---
@@ -13,6 +13,7 @@ Scope: `$ARGUMENTS` (a path or area, and/or a kind; default: the whole repo, eve
 - The lines and files changed in `git diff main...development`: bad comments in added lines, leftover debug logging, commented-out code, new TODOs without an owner.
 - What those commits made dead: exports, files, dependencies, config and tests whose last user was removed in the release.
 - Old debt in untouched files stays out of a release cleanup; that's the regular cleanup's job.
+- No land (§6): ship commits and pushes these itself.
 
 Dead code, stale comments and forgotten files make every later change slower: more to read, more to search, more to keep green. Cleanup removes them on purpose, on a rhythm, instead of as drive-by tidying inside feature work. It **never changes behaviour**: it removes only what it can show is unused, and only what the user picked.
 
@@ -60,13 +61,18 @@ One kind (or one area) per group, so each becomes its own commit.
   `🧹 Cleanup due (last: <date or never>, every <cadence>) → /jod:cleanup`
   A reminder never runs cleanup and never blocks anything. Cadence `on request` means no reminders.
 
+## 6. Land
+Once the removals and the §5 profile changes are in, run [land](../land/SKILL.md) yourself, right away: read it and follow it to the end, including the commands under its Context. Don't ask first and don't hand it back to the user. It commits one commit per kind, merges, pushes `development` and cleans up branches; its asks and limits still apply.
+- **Nothing removed and nothing changed:** skip it.
+- **Release scope:** skip it (`/jod:ship` commits those).
+
 ## Never
 Change behaviour, rename or restructure, delete data or run migrations, touch Hands-off or generated paths by hand, or remove anything that is only "probably" unused.
 
 ## Report
-Report as a cleanup log ([report.md](../engineering/references/report.md) → `/jod:cleanup`):
+One report, after the land: a cleanup log ([report.md](../engineering/references/report.md) → `/jod:cleanup`), then the land log ([report.md](../engineering/references/report.md) → `/jod:land`):
 - **Heading:** what was cleaned and the net lines removed; behaviour unchanged.
 - **Table:** kind → removed → kept (needs you, or in use and why).
 - **Proof:** baseline vs after counts, typecheck and builds.
 - **Profile:** the new `Last` date and any Keep entries.
-- **Next:** `/jod:land`, one commit per kind.
+- **Next:** the land log's. Never suggest `/jod:land` after a cleanup that already landed.

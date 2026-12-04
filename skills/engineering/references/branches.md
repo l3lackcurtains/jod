@@ -35,7 +35,7 @@ One integration branch, one release branch, short-lived lane branches for a batc
 | `/jod:ship` — gate | Runs in a detached clean checkout of `development`, not on a branch | No |
 | `/jod:ship` — release | `git checkout main` → `git pull --ff-only origin main` → `git merge --no-ff development` → `git push origin main` → `git checkout development` | The release merge on `main` |
 | `/jod:status` | Read-only view of `jod/*` branches, plans and worktrees; `drop <slug>` deletes a lane branch after a yes | No |
-| `/jod:cleanup` | No branch changes | No |
+| `/jod:cleanup` | Removes on `development`, then runs `/jod:land` itself | Through land, one per kind |
 
 ## 3. Hard rules
 

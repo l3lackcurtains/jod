@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.5
+- **`/jod:cleanup` lands its own work.** After removing, it runs the land workflow to the end (review, tests, one commit per kind, merge, push, branch cleanup), so no second command. It skips this when nothing changed, and in the `release` scope that `/jod:ship` runs.
+
 ## 2.0.4
 - **`/jod:land` leaves only `development` and `main`.** Everything done gets reviewed and merged into `development`, however it was made: uncommitted edits in any worktree (no more 'include these paths?' question), unpushed direct commits, direct commits on `main`, and every other branch, `jod/*` or not, planned or not. Merged branches are deleted locally and on origin. The only exceptions: files that must never be committed (secrets, env, scratch, build output), blocked work you choose to keep, and branches with unrelated history or kept by the profile. Blocked work and dropping anything still ask first.
 

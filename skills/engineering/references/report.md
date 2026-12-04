@@ -56,7 +56,7 @@ What left the codebase, what stayed and why, and the proof nothing changed:
 
 **Proof:** api 1,498 → 1,481 passed (17 tests of removed code) · tsc ok · web build ok
 **Profile:** Last cleanup 2026-11-15 · Keep + `scripts/backfill-*`
-**Next:** `/jod:land` (one commit per kind)
+**Landed:** cleanup lands itself, so the land log follows (one commit per kind)
 ```
 
 ### `/jod:fix`: an incident note

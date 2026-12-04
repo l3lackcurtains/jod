@@ -9,7 +9,7 @@ An engineering workflow plugin for [Claude Code](https://claude.com/claude-code)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Agent Skills](https://img.shields.io/badge/Agent%20Skills-8-success)
-![Version](https://img.shields.io/badge/version-2.0.4-orange)
+![Version](https://img.shields.io/badge/version-2.0.5-orange)
 
 </div>
 
@@ -53,7 +53,7 @@ To install for a single tool or into one project only, see [Other AI tools](#oth
 /jod:task <task>  → plan → build in place (a batch gets one lane each), test-first, with a drift alarm → done
 /jod:fix <bug>    → reproduce → root cause → hunt the same bug → build in place (a batch gets a lane each) → done
 /jod:status       → every lane: status, steps, builder, overlaps, leftovers · drop a lane
-/jod:cleanup      → scan → ask what to remove → remove in behaviour-neutral groups → record
+/jod:cleanup      → scan → ask what to remove → remove in behaviour-neutral groups → record → land
 /jod:land         → wait for the batch → review everything uncommitted and every branch → commit → each lane: test → live check → merge · full suites once → push · only development + main left
 /jod:ship         → release review + deploy audit in parallel → release cleanup → one clean checkout: full gate + production check → development into main
 ```
@@ -133,7 +133,7 @@ Renamed in 1.14: `/jod:setup` is now `/jod:init`, and `/jod:commit` is now `/jod
 | `/jod:task plan\|build\|done …` | Run one phase on its own; `build <slug>` resumes a plan (a lane or in-place work) with a fresh builder |
 | `/jod:fix <symptom>` | Reproduce, trace the root cause backward, hunt the same bug across the repo, then build the fix like a task: **one fix in place on `development`; a batch gets a lane each** (`jod/fix/<slug>`). A regression test fails first, then the fix, then a revert check. Testing and merging happen in `/jod:land` |
 | `/jod:status [drop <slug>\|stop]` | Every lane at a glance: status, steps done, commits ahead, whether its builder is still running, blocked questions, overlapping lanes, orphan branches or worktrees, processes jod left running and the heavy-run lock. Read-only; `drop` removes a lane and `stop` stops leftover processes, each after a yes |
-| `/jod:cleanup [area] [kind]` | Find bad comments, unused code, unused files, dependencies and config; ask what to remove; remove it in behaviour-neutral groups with before/after test counts; record the date. The task, land and ship reports remind you when the cadence chosen in init has passed |
+| `/jod:cleanup [area] [kind]` | Find bad comments, unused code, unused files, dependencies and config; ask what to remove; remove it in behaviour-neutral groups with before/after test counts; record the date; then land it, so no separate `/jod:land` is needed. The task, land and ship reports remind you when the cadence chosen in init has passed |
 | `/jod:land [<slug>…]` | Step 1, and where work gets tested. Waits for the batch's builders, opens lanes that waited for a slot, then starts a reviewer for every ready lane in parallel (a fresh session on the run's agent); fixes go back to the lane. Reviews and commits everything uncommitted (jod's or hand-made), and lands every ready lane and other branch one at a time: catch up, related tests and typecheck, the live check, merge into `development`. Then the full suites once (red: nothing that broke it lands), push, and delete every merged branch so only `development` and `main` remain. Never commits to `main` |
 | `/jod:ship` | Step 2, and the only way into `main`: a release review across commits and a deploy audit, run in parallel (read-only); a release cleanup of what those commits add or leave behind (asks first); small fixes on `development`, anything bigger blocks and goes through `/jod:fix`; then the full gate and a production check (runs the release as production does: direct, Compose, Kubernetes…) in one clean checkout with one install; a rollback plan; then merge `development` into `main` |
 
