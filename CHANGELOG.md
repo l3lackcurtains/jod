@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.1
+- **No more dead ends.** `/jod:ship` pushes `development` itself when it is only ahead instead of stopping, and `/jod:hotfix` and `/jod:cleanup` run the land workflow on uncommitted changes instead of asking you to. A failed push is retried once, then reported with the one command to rerun.
+
 ## 2.1.0
 - **`/jod:hotfix`.** Fixes something already broken in production without shipping what waits on `development`: branch `jod/hotfix/<slug>` from `main`, hotfix-sized only (small, no dependency, migration, schema, env or infra change, reproduces on `main`), failing test first, fresh review, deploy audit, full gate and production check on the exact result; merge into `main` only after a yes; then `main` is merged back into `development` in the same run, tested and pushed, and the branch is deleted. Rollback is `git revert -m 1`, never a reset or force-push. `/jod:ship` offers it when it blocks on a small issue that is already live; `/jod:land` leaves an unfinished `jod/hotfix/*` branch alone.
 - **`/jod:ship` lands pending work first.** Uncommitted changes, other branches or unlanded lanes no longer stop it: it runs the land workflow to the end, then ships. Blocked work or a red gate stops the release.

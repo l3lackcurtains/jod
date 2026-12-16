@@ -23,7 +23,7 @@ The one path into `main` besides `/jod-ship`. It ships a fix **without** the com
 
 ## 1. Start
 - Read `.claude/jod.md` (missing → offer `/jod-init`) and sweep leftover processes ([processes.md](../jod-engineering/references/processes.md) §3).
-- **A clean tree.** Any uncommitted change: stop and say "run `/jod-land` first". Never carry work onto `main`.
+- **A clean tree.** With uncommitted changes, run [land](../jod-land/SKILL.md) yourself first (skip its final 'what next?' question), then continue. Never carry work onto `main`; if land ends blocked, stop.
 - `git checkout main`, `git pull`, then `git status`: `main` must be level with `origin/main`. Note its commit (`git log -1 --format=%H`): this is what production runs.
 - `git checkout -b jod/hotfix/<slug>`. One hotfix at a time; if a `jod/hotfix/*` branch already exists, ask **'`<branch>` is an unfinished hotfix: continue it or drop it?'** and wait.
 

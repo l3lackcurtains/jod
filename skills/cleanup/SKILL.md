@@ -20,7 +20,7 @@ Dead code, stale comments and forgotten files make every later change slower: mo
 Read `.claude/jod.md` (the profile: Hands-off and generated code) and the comment rules in [principles.md](../engineering/references/principles.md) §2.
 
 ## 1. Start clean
-- **A clean tree.** Cleanup lands as its own commits, never mixed with feature work. With uncommitted changes, stop and suggest `/jod:land` first, or ask to limit the scope to files nobody is changing.
+- **A clean tree.** Cleanup lands as its own commits, never mixed with feature work. With uncommitted changes, run [land](../land/SKILL.md) yourself first (skip its final 'what next?' question), then continue.
 - **The right branch:** `development` or a side branch, never `main`.
 - **A green baseline.** Run the typecheck and tests of the packages in scope and keep the counts. On a red baseline, report it and stop: never clean on red.
 
