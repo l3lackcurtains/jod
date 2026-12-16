@@ -7,14 +7,6 @@
 - Plan approval: `multi-step work only`.
 - Tests: `test-first where it pays`.
 
-## Conventions
-<!-- Each line was decided during a /jod:task and recorded right away. -->
-- Layout: by feature, `app/<feature>/{router,service,models,schemas}.py`.
-- Validation: Pydantic v2 schemas at the router boundary.
-- DB access: SQLAlchemy 2.0 async sessions through `app/db.py:get_session`. No raw SQL in routers.
-- Errors: raise `AppError(code, message, status)`; one handler in `app/errors.py`.
-- Tests: pytest in `tests/<feature>/`, using a real Postgres via testcontainers; mock only external HTTP.
-
 ## Stack
 - Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, uv.
 
@@ -46,9 +38,3 @@ Full gate: `uv sync --frozen && uv run pyright && uv run pytest && uv run ruff c
 
 ## High-risk areas
 - `app/auth/`
-
-## Reference implementations
-- Feature: `app/trails/` (the first full feature; copy it)
-
-## Cleanup
-- Cadence: `after each release`. Last: `never`.

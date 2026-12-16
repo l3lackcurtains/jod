@@ -7,12 +7,6 @@
 - Plan approval: `fast path for small changes`.
 - Tests: `test-first where it pays` (logic, bugs, money, permissions).
 
-## Conventions
-- API errors: throw `HttpException` subclasses; the global filter shapes the response.
-- Web data: React Query through `lib/api-client.ts`, never `fetch()` in components.
-- Forms: `@tanstack/react-form` + Zod. Legacy, don't copy: Formik in `apps/web/src/legacy/`.
-- Money: integer cents, rounded with `lib/money.ts`.
-
 ## Stack
 - pnpm 9 + Turborepo. Conventions: `CLAUDE.md`, `docs/architecture.md`.
 - `apps/api`: NestJS + Postgres (Prisma); Jest specs next to the source.
@@ -54,17 +48,5 @@ Full gate: `pnpm install --frozen-lockfile && pnpm turbo typecheck test build --
 ## High-risk areas
 - `apps/api/src/billing/` (Stripe webhooks, invoices), `apps/api/src/auth/`, `packages/shared/src/permissions.ts`
 
-## Reference implementations
-- Module: `apps/api/src/invoices/`
-- Paginated list: `invoices/dto/list-invoices.dto.ts`
-- Idempotent webhook handler: `billing/stripe-webhook.service.ts`
-- Form dialog: `apps/web/src/components/invoices/create-invoice-dialog.tsx`
-
-## Cleanup
-- Cadence: `every 2 weeks`. Last: `never`.
-
 ## Hands-off
 - `apps/web/src/components/ui/` (shadcn), `apps/web/src/gen/`
-
-## Gotchas
-- `pnpm test` at the root passes `--continue` to Jest; use `pnpm turbo test --continue`.

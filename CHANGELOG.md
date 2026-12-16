@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0
+- **`/jod:hotfix`.** Fixes something already broken in production without shipping what waits on `development`: branch `jod/hotfix/<slug>` from `main`, hotfix-sized only (small, no dependency, migration, schema, env or infra change, reproduces on `main`), failing test first, fresh review, deploy audit, full gate and production check on the exact result; merge into `main` only after a yes; then `main` is merged back into `development` in the same run, tested and pushed, and the branch is deleted. Rollback is `git revert -m 1`, never a reset or force-push. `/jod:ship` offers it when it blocks on a small issue that is already live; `/jod:land` leaves an unfinished `jod/hotfix/*` branch alone.
+- **`/jod:ship` lands pending work first.** Uncommitted changes, other branches or unlanded lanes no longer stop it: it runs the land workflow to the end, then ships. Blocked work or a red gate stops the release.
+- **A minimal profile that never grows.** The `.claude/jod.md` template is about 30 lines (was 115), capped at 100 for any repo: how we work, stack, surfaces, verify commands, branches, production, local environment, rules. Only `/jod:init` writes it. Gone: the Agents, Architecture, Conventions, Reference implementations, Cleanup and Gotchas sections, and every place `/jod:task`, `/jod:fix`, `/jod:cleanup` proposed adding to it. Cleanup no longer records a date or Keep list, so its reminders are removed too; init asks one round of questions instead of two, with no pattern or cleanup-cadence questions. `/jod:init refresh` drops the retired sections.
+- **No PRs, branches deleted once merged** are now written into the branch rules.
+
+## 2.0.6
+- **Basic git commands only.** The instructions use the commands from the [git guide](https://rogerdudler.github.io/git-guide/) (`status`, `add`, `commit`, `log`, `diff`, `branch`, `checkout`, `merge`, `pull`, `push`). `stash`, `switch`, `fetch`, `show` and `rev-list`/`rev-parse` counting are gone (`checkout` carries edits across; `log` counts and reads shas). Other commands are a short, named list, used only when no basic one works: `worktree` (batch lanes, ship checkout), `reset --keep`, `bisect`, `branch -D` (throwaway or dropped branches), `rev-parse --git-common-dir`, `blame`. Listed in `branches.md` §5; anything else asks first.
+
 ## 2.0.5
 - **`/jod:cleanup` lands its own work.** After removing, it runs the land workflow to the end (review, tests, one commit per kind, merge, push, branch cleanup), so no second command. It skips this when nothing changed, and in the `release` scope that `/jod:ship` runs.
 
