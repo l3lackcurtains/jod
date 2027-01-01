@@ -38,7 +38,9 @@ Full gate: `pnpm install --frozen-lockfile && pnpm turbo typecheck test build --
 - Health: api `GET /health` (:4000), web `GET /api/health` (:3000). Smoke: `GET /invoices?limit=1` with the seed admin token.
 - Production env example: `apps/api/.env.production.example`.
 - Migrations: the `prisma-migrate` Job runs before the rollout.
-- Cluster access for dry runs: none (`kubectl apply --dry-run=client` + kubeconform).
+- Live: `https://app.example.com/api/health`; deploy status: `gh run list --branch main`.
+- Not checked locally: none.
+- Manifest check: `kubectl apply --dry-run=client` + kubeconform.
 
 ## Local environment
 - Claude may start the dev servers (`pnpm dev`; web :3000, API :4000).

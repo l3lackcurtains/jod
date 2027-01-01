@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Options: `$ARGUMENTS` (`refresh` = update an existing profile, keeping what the user wrote)
 
-Only this command writes the profile; nothing else adds to it later.
+Only this command writes the profile; nothing else adds to it later, except `/jod:ship`, which may extend the "Not checked locally" line after your yes.
 
 The profile is how the rest of Jod adapts to each project: every skill reads `.claude/jod.md` first. Facts come from **evidence in the repo**; preferences come from **the user**. Mark anything you couldn't confirm as `TODO (confirm)`.
 
@@ -27,7 +27,7 @@ Gather facts quietly. Use one Explore agent for a large monorepo.
   - the commit style (`git log --oneline -20`);
   - whether `development` exists, and what's on `main` but not on it;
   - how production runs: a direct process (a process-manager config or service unit), containers (Dockerfiles and a production compose file), Kubernetes (manifests or charts), or a serverless/static host (that host's config file); plus the health endpoints, the production start command and the production env example. Read this from the files in the repo, without assuming any particular host;
-  - CI/CD: does pushing `main` deploy?
+  - CI/CD: does pushing `main` deploy? If so, the live URL and the command that shows a deploy's status (the CI or host CLI the repo already uses).
 - **Environment:**
   - the env example files: does local dev point at a shared or production database, queue or cache? (Never print secret values);
   - dev ports and scripts;
@@ -68,7 +68,7 @@ Use AskUserQuestion: one round of up to 4 questions.
   - `growing`: follow existing patterns. Improvements are allowed as their own planned step.
   - `new`: few patterns exist yet. Choose the standard, boring option for this stack and ask when the choice matters.
 - **Branches:** Jod's flow is fixed: work on `development`, side branches merge into `development`, and only `/jod:ship` merges `development` into `main`. No PRs. Ask only if the repo uses other names (`dev`, `master`), or if `development` doesn't exist yet (offer to create it from `main`).
-- **Production:** confirm how production runs and how to smoke-test it locally (health URL, one key request). Ask whether Claude may use a cluster context for server-side dry runs (Kubernetes only).
+- **Production:** confirm how production runs, how to start the built output directly and smoke-test it locally (start command, health URL, one key request; jod never uses Docker for this), and, when pushing `main` deploys, the live URL to check afterwards (read-only).
 - **Safety:**
   - may Claude start dev servers?
   - is the local database shared or production (then read-only)?
@@ -83,13 +83,14 @@ Use AskUserQuestion: one round of up to 4 questions.
 ## 4. Write `.claude/jod.md`
 Start from [assets/template.md](assets/template.md).
 - **Put in:** the facts from step 1 and the answers from step 3.
-- **Keep it minimal, for good:** under 100 lines, only what's necessary (the template is about 30; a big monorepo may use more rows, never more sections). Don't add sections, and don't ask for more; no other command edits it, and `refresh` rewrites in place, never appends. Every line is something Claude couldn't guess; link to docs instead of copying them.
+- **Keep it minimal, for good:** under 100 lines, only what's necessary (the template is about 30; a big monorepo may use more rows, never more sections). Don't add sections, and don't ask for more; no other command edits it (bar that one line), and `refresh` rewrites in place, never appends. Every line is something Claude couldn't guess; link to docs instead of copying them.
 
 With `refresh`:
 - Read the existing profile first and keep what the user wrote. Update only what the repo shows has changed.
 - Re-ask only the questions whose answer may have changed. For example, the Mode may move from `new` to `growing` as the codebase grows.
 - **Upgrade a 1.x profile** to what this version reads, keeping the user's values:
   - add `Runner`, `Parallel tasks: 2` and the worktree setup line; drop sections this version no longer writes (Agents, Architecture, Conventions, Reference implementations, Cleanup, Gotchas, Parallel sessions), keeping any the user wrote only if they ask;
+  - add the `Live` and `Not checked locally` lines under Production, and, when `start` is a Docker command, the command the image runs;
   - replace watch-mode typecheck commands with their one-shot form, and cap full-test commands at half the cores;
   - update references to the old command names: `setup` is now `/jod:init`, `commit` is now `/jod:land`, and `/jod:task test` and `check` are land's test and check phases;
   - existing plans in `.claude/plans/` with no lane header: list them, and for each offer one of two, recommending the first when it has ticked steps or matching uncommitted changes in the checkout:

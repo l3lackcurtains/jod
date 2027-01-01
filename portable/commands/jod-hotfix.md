@@ -56,9 +56,9 @@ As [fix](../jod-fix/SKILL.md) does: find the cause backward from the symptom (ci
 All of this runs on the hotfix branch, which is `main` plus the fix, so what you test is exactly what ships.
 1. **Review** `git diff main...jod/hotfix/<slug>` with [review.md](../jod-engineering/references/review.md) by a fresh reviewer, never the session that wrote the fix (a background subagent or Orca worker, else yourself once more with the doubt pass). Real findings are fixed with a test; the rest are skipped with a reason.
 2. **Deploy audit** of the same diff, with [ship](../jod-ship/SKILL.md) §2's list: env vars, dependencies, data, users and clients, infrastructure, outside code, and the rollback. Any item that isn't a no-op blocks the hotfix.
-3. **Gate and production check** like [ship](../jod-ship/SKILL.md) §4, from a clean checkout of the hotfix branch (`git worktree add --detach <system temp>/jod-hotfix-<short sha> jod/hotfix/<slug>`), holding the heavy-run lock: install once, typecheck everything, all suites with exact counts, production builds, then run it the way production runs and smoke-test the fixed path and one unrelated path. Clean up as ship §4 step 4.
+3. **Gate and production check** in the gate folder ([verify.md](../jod-engineering/references/verify.md) "The gate folder", "Full gate", "Production check"), with the hotfix branch's tip in it and the heavy-run lock held: typecheck everything, all suites with exact counts, production builds, then start the built output (no Docker) and smoke-test the fixed path and one unrelated path. Reuse nothing from the gate record: this code is `main`'s, not `development`'s.
 
-**Verdict:** a table of each check → pass/fail, then **HOTFIX** or **BLOCK**. Never push red. A production check that couldn't run is a BLOCK; the user may accept the risk in chat ('accept the risk: <what wasn't verified>'), and you record it.
+**Verdict:** a table of each check → pass/fail, then **HOTFIX** or **BLOCK**. Never push red. A production check that couldn't run is a BLOCK, except the container image and what the profile lists under "Not checked locally" (report those); the user may accept the risk in chat ('accept the risk: <what wasn't verified>'), and you record it.
 
 On BLOCK: say what failed. Fix it on the branch and re-run §4, or drop the hotfix (`git checkout development`, then `git branch -D jod/hotfix/<slug>` after a yes).
 
@@ -85,7 +85,7 @@ git merge main
 - **Can't finish:** say it first and loudly: "`main` has the hotfix, `development` does not", with what is left. Never end a run with them apart.
 
 ## 7. Clean up
-- `git branch -d jod/hotfix/<slug>` (safe: merged). Remove the clean checkout and its processes.
+- `git branch -d jod/hotfix/<slug>` (safe: merged). Stop its processes; the gate folder stays.
 - **Prove it:** `git branch` lists only `development` and `main`; `git status --short` is empty; `git log --oneline development..main` is empty (development contains `main`).
 
 ## Rollback

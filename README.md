@@ -9,7 +9,7 @@ An engineering workflow plugin for [Claude Code](https://claude.com/claude-code)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Agent Skills](https://img.shields.io/badge/Agent%20Skills-9-success)
-![Version](https://img.shields.io/badge/version-2.1.1-orange)
+![Version](https://img.shields.io/badge/version-2.2.0-orange)
 
 </div>
 
@@ -56,7 +56,7 @@ To install for a single tool or into one project only, see [Other AI tools](#oth
 /jod:status       → every lane: status, steps, builder, overlaps, leftovers · drop a lane
 /jod:cleanup      → scan → ask what to remove → remove in behaviour-neutral groups → record → land
 /jod:land         → wait for the batch → review everything uncommitted and every branch → commit → each lane: test → live check → merge · full suites once → push · only development + main left
-/jod:ship         → release review + deploy audit in parallel → release cleanup → one clean checkout: full gate + production check → development into main
+/jod:ship         → land what's pending → review by risk → build + start in a separate folder, reusing land's tests → fix findings on the spot → development into main → check live
 ```
 
 ---
@@ -113,7 +113,7 @@ flowchart LR
 | 🔨 **build** → 🚧 | Tests first, copying the closest siblings; only the test being written runs. The checkpoint stops on drift (files outside the fence, a new dependency, 2× the size) and asks with two options and a recommendation. In a lane, each step is committed on the lane branch; in-place work stays uncommitted. |
 | ✅ **done** | Coverage re-checked, lane marked ready to land. |
 | 📦 **land** | Waits for the whole batch, reviews ready lanes in parallel (a doubt pass for risky steps; findings fixed on the lane), commits all uncommitted work, hand-made edits included. Then each lane one at a time: related tests and typecheck, the live check, merge into `development` — all pending lanes and other branches land in one run. Then the full suites once, push, and delete merged branches, leaving `development` and `main`. `/jod:status` shows where every lane stands. |
-| 🚀 **ship** | Release review and deploy audit in parallel, release cleanup, then the full gate and the production check in one clean checkout (one install), rollback plan, then `development` into `main`. |
+| 🚀 **ship** | One run to production. A deploy audit, plus a cross-change review when the release has several changes or a risky one. Tests land already passed are reused; the production build and a smoke test run in a separate folder, without Docker and without touching your running dev app. Findings are fixed and re-checked in the same run. Then `development` into `main`, and a read-only look at the live site when the push deploys. |
 | 🔥 **hotfix** | A bug already live in production: branch from `main`, test-first fix, review, gate and production check, merge into `main` after your yes, then `main` back into `development`. Never a PR. |
 | 🧹 **cleanup** | When you ask: dead code, stale comments, orphaned files, asking before anything goes. |
 
@@ -140,7 +140,7 @@ Renamed in 1.14: `/jod:setup` is now `/jod:init`, and `/jod:commit` is now `/jod
 | `/jod:cleanup [area] [kind]` | Find bad comments, unused code, unused files, dependencies and config; ask what to remove; remove it in behaviour-neutral groups with before/after test counts; then land it, so no separate `/jod:land` is needed |
 | `/jod:land [<slug>…]` | Step 1, and where work gets tested. Waits for the batch's builders, opens lanes that waited for a slot, then starts a reviewer for every ready lane in parallel (a fresh session on the run's agent); fixes go back to the lane. Reviews and commits everything uncommitted (jod's or hand-made), and lands every ready lane and other branch one at a time: catch up, related tests and typecheck, the live check, merge into `development`. Then the full suites once (red: nothing that broke it lands), push, and delete every merged branch so only `development` and `main` remain. Never commits to `main` |
 | `/jod:hotfix <symptom>` | For something already broken in production: branch from `main`, smallest fix with a failing test first, fresh review, deploy audit, full gate and production check on exactly what ships, then (after your yes) merge into `main`, merge `main` back into `development` and delete the branch. Also offered when `/jod:ship` blocks on a small issue already live. No PR |
-| `/jod:ship` | Step 2, and the way `development` gets into `main` (a hotfix is the only other). Pending work is landed first, so no separate `/jod:land`: a release review across commits and a deploy audit, run in parallel (read-only); a release cleanup of what those commits add or leave behind (asks first); small fixes on `development`, anything bigger blocks and goes through `/jod:fix`; then the full gate and a production check (runs the release as production does: direct, Compose, Kubernetes…) in one clean checkout with one install; a rollback plan; then merge `development` into `main` |
+| `/jod:ship` | Step 2, and the way `development` gets into `main` (a hotfix is the only other). Pending work is landed first, so no separate `/jod:land`. A deploy audit, and a review across changes when there are several or a risky one. In a separate folder: the production build, then the built app started directly (no Docker) and smoke-tested; suites and typechecks that passed in `/jod:land` are reused unless their files changed. Findings are fixed on `development` in the same run and only the affected checks run again; it stops only for product decisions, one-way changes, or something still red after two rounds. Then merge `development` into `main`, and, if that deploys, check the live URL read-only and offer a rollback if it's broken |
 
 The **`engineering`** skill is conventions, not a command: there is no `/jod:engineering`. It loads automatically whenever Claude builds or reviews code, and every jod command reads it. It holds the standards:
 
@@ -185,13 +185,13 @@ gate      api 313 passed · web 88 passed · builds ok · pushed to development
 
 ## The profile
 
-`.claude/jod.md` is short (under 100 lines, only what's necessary), and only `/jod:init` writes it: it never grows as you work. Every line is something Claude couldn't have guessed:
+`.claude/jod.md` is short (under 100 lines, only what's necessary), and only `/jod:init` writes it (`/jod:ship` may extend one line, "Not checked locally", after your yes): it never grows as you work. Every line is something Claude couldn't have guessed:
 
 - **How we work:** the mode, when plans need your approval, and when tests get written
 - **Stack, and the layers or surfaces** to change, in build order
 - **Verify commands,** and the full gate
 - **Branches and release:** the branch names, whether pushing `main` deploys, what never gets staged
-- **Production:** the runtime (direct, Compose, Kubernetes, serverless), the start command, the health check, smoke requests, migrations
+- **Production:** the runtime (direct, Compose, Kubernetes, serverless), how to start the built app, the health check, smoke requests, migrations, the live URL, and what can't be checked locally
 - **Local environment:** dev servers, a shared or production database, how the agent can check its own work
 - **Rules:** high-risk areas reviewed line by line, hands-off code, commit style
 
@@ -262,15 +262,15 @@ in place   ─┘                          (the only way in)
 | `development` | `/jod:init` if it is missing | integration: in-place edits, land's commits, lane merges | long-lived |
 | no branch (in place) | — | a single task/fix, editing on `development` uncommitted | `/jod:land` commits the files |
 | `jod/<type>/<slug>` | `/jod:task` / `/jod:fix` for a batch | one task per branch and worktree; its builder commits each step | `/jod:land` merges into `development`, then deletes it |
-| `jod/ship-read/<sha>` | `/jod:ship` under Orca | read-only release review and deploy audit at a pinned sha | deleted by `/jod:ship` after the checks |
+| `<tmp>/jod-gate-<repo>` (a folder, no branch) | `/jod:land`, `/jod:ship`, `/jod:hotfix` | full suites, production builds and the smoke test, away from your dev app | kept, so the next run skips the install |
 | `main` | already in the repo | release only: `development` merged by `/jod:ship` | long-lived; pushed by ship |
 
 The full map — who commits where, per command and per step, plus the hard rules — is in [branches.md](skills/engineering/references/branches.md).
 
 - All work lands on `development`, through `/jod:land`. A single task or fix works in place on `development`, uncommitted; a batch gets one `jod/<type>/<slug>` branch and worktree per task, where builders commit only on their own lane branch, never push or merge it.
-- `/jod:land` waits for the whole batch, tests each lane on its own before merging it, then runs the full suites once on the result. If they go red, the merges are undone (the lanes keep their commits) and the lane that broke them stays out.
+- `/jod:land` waits for the whole batch, tests each lane on its own before merging it, then runs the full suites and builds once on the result, in a separate folder so a running dev app isn't disturbed. If they go red, the merges are undone (the lanes keep their commits) and the lane that broke them stays out.
 - Nothing is ever committed directly to `main`, and there are no PRs. `/jod:ship` is the only thing that merges `development` into `main`.
-- Before merging, `/jod:ship` proves the release runs **the way production runs it**, whether that's a direct process, Docker Compose, Kubernetes or serverless. It builds from a clean checkout with production-like config, starts the app, smoke-tests it and shuts it down. If any of that can't be verified, it blocks.
+- Before merging, `/jod:ship` proves the release **builds, starts and answers**: in the separate folder, with production-like config, it starts the built app directly, smoke-tests it and shuts it down. It never uses Docker; if production does, the image is reported as not built here. Anything else it can't check, it asks about once and remembers.
 
 ## Runners
 

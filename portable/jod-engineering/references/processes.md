@@ -9,8 +9,8 @@ jod runs on the user's own machine, next to their editor, browser and other agen
 ## 2. What may run, and must be stopped
 Only these, and only for as long as the check that needs them:
 - a dev server for a live check, when the profile allows jod to start one;
-- a production-like run in `/jod-ship` (a process, Compose stack or local cluster);
-- containers or emulators a check needs.
+- the built release, started directly for the production check in `/jod-ship` or `/jod-hotfix` (never containers);
+- emulators, or containers for a dev service, when a live check in `/jod-land` needs them and the profile allows it.
 
 For each one:
 1. **Register it** before moving on: add an entry to `~/.jod/processes.json` (create the folder and an empty `[]` if missing). It lives in the home folder so every repo, worktree and session on the machine sees the same list.

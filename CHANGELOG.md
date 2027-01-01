@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0
+Shipping took too long and sent people round the fix → land → ship loop. Now it is one run.
+- **Findings are fixed inside `/jod:ship`.** Each fix gets a test and a review of its own diff, and only the checks it affects run again, for up to two rounds. Ship stops only for a product decision, a new dependency, a one-way data change, unfinished feature work, or something still red. Before, anything over 20 lines or near auth, money or data blocked the release.
+- **Tests run once.** `/jod:land` records what passed and on which commit (`gate.json` in the shared git dir); ship reuses it and re-runs only packages that changed since.
+- **Builds no longer disturb a running dev app.** Full suites and production builds, in land as well as ship and hotfix, run in a separate gate folder (`<temp>/jod-gate-<repo>`) with its own dependencies, ports and databases. It is kept between runs, so the install is skipped unless the lockfile changed.
+- **No Docker.** The production check starts the built app directly. Dockerfiles, compose files and manifests are read, not run, and the image is reported as "not built here".
+- **Review in proportion.** A single, low-risk, already reviewed change gets only the deploy audit. Several changes, or any high-risk file, still get a fresh cross-change review. The throwaway `jod/ship-read/*` branch is gone.
+- **No cleanup in the middle of a release.** The `release` scope of `/jod:cleanup` is removed; leftovers found by the review are still fixed.
+- **A check this machine can't run is asked about once,** then remembered in the profile's `Not checked locally` line and listed in every report.
+- **A look at the live site.** When pushing `main` deploys and the profile has a live URL, ship waits for the deploy, requests the health URL and the changed areas read-only, and offers a rollback if they're broken.
+- **After updating:** run `/jod:init refresh` in each repo to add the `Live` and `Not checked locally` lines and a start command without Docker.
+
 ## 2.1.1
 - **No more dead ends.** `/jod:ship` pushes `development` itself when it is only ahead instead of stopping, and `/jod:hotfix` and `/jod:cleanup` run the land workflow on uncommitted changes instead of asking you to. A failed push is retried once, then reported with the one command to rerun.
 

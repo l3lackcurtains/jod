@@ -43,7 +43,7 @@ A look at the lanes ([lanes.md](../jod-engineering/references/lanes.md), full br
 - **Stalled:** `status: building`, but the builder is gone or exited without reporting, or no commit in a long time. Suggest resuming it with a fresh builder.
 - **Waiting:** `status: planned` (a batch lane waiting for a free slot under `Parallel tasks`; `/jod-land` opens it and lands it in the same run).
 - **Overlaps:** open lanes whose fences overlap: they'll conflict at land.
-- **Orphans:** a `jod/*` branch with no plan, a plan whose branch is gone, a worktree under `.claude/worktrees/` (or an Orca workspace) with no plan, a landed plan still on disk.
+- **Orphans:** a `jod/*` branch with no plan, a plan whose branch is gone, a worktree under `.claude/worktrees/` (or an Orca workspace) with no plan, a landed plan still on disk. The gate folder (`jod-gate-*`) is not an orphan: list it under Machine.
 - **Leftovers on the machine:** processes still running from finished commands; this repo's heavy-run lock older than about an hour (stale).
 - **In place:** uncommitted work in the main checkout (a single task or fix), waiting for `/jod-land` to review and commit it.
 
@@ -58,5 +58,5 @@ List the processes from §1 that are still running and aren't from a command run
 Lead with one line: how many lanes, how many ready to land, how many need the user. Then:
 - **Lanes:** a table of lane · kind · status · steps (ticked/total) · commits ahead · builder (live / exited / none) · status comment.
 - **Needs you:** blocked questions, stalled builders, overlaps, orphans, each with the command that resolves it.
-- **Machine:** processes left running (or `0 left running`), this repo's lock (free / held by … since …).
+- **Machine:** processes left running (or `0 left running`), this repo's lock (free / held by … since …), and the gate folder if there is one.
 - **Next:** the one command that moves things most: `/jod-land` when lanes are ready, else the blocked question to answer, else `/jod-task build <slug>` for a stalled lane.

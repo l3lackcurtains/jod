@@ -4,7 +4,7 @@ One procedure: `/jod-land` runs it on every change (from `/jod-task` or `/jod-fi
 
 ## 0. What was already looked at
 - `/jod-land`: review each lane on its own (`development...<branch>`) against its plan, by a reviewer that didn't build it. Risky steps add a doubt pass on their decision ([land/phases/doubt.md](../../jod-land/phases/doubt.md)). The builder ran only its focused tests, so nothing beyond them has been checked yet.
-- `/jod-ship`: don't re-review commits one by one; look only for cross-commit issues (step 4).
+- `/jod-ship`: don't re-review commits one by one; look only for cross-commit issues (step 4), and only when the release needs it ([ship](../../jod-ship/SKILL.md) §2). Fixes made during ship are reviewed on their own diff.
 
 ## 1. Triage by risk
 List the changed files and mark them **HIGH** when they touch:
@@ -40,6 +40,7 @@ Read HIGH files line by line as an attacker would, as a second instance or a con
 - **Gamed tests.** Grep the added lines for `.skip`, `.only`, `xit`, `@ts-ignore`, `eslint-disable`, `as any`. Check `git diff` for deleted test cases, loosened assertions, enlarged snapshots, and mocks of the code under test.
 - **Tests that bite.** Would each new test fail if the code broke? Name the change that would turn it red. A test that only mirrors the implementation doesn't count.
 - **Coverage** ([impact.md](impact.md) §5). Re-run the impact searches. Any hit on the old value or name outside intentional compatibility code needs fixing or a reason. Is every row of the impact map done with evidence, or explicitly n/a? Is every layer the profile lists covered?
+
 ## 4. Against the plan, and across commits
 - **Check against the plan** (`.claude/plans/<slug>.md`, if there is one): is every item done, and every listed edge case tested? A plan with steps left unticked means the task isn't finished: say so, and review what's there. Do it yourself, or as part of the independent pass in §2; never as a second subagent.
 - **Across the whole release (`/jod-ship`):**

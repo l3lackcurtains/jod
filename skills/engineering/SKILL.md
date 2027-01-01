@@ -57,7 +57,7 @@ The rules below apply in every mode. In `new`, "the plan justifies it" is usuall
 - [verify.md](references/verify.md): what counts as proof.
 - [impact.md](references/impact.md): find everything a change touches, and prove each place was covered.
 - [agents.md](references/agents.md): hand a step to a specialist agent when one fits, and keep control of scope and proof.
-- [branches.md](references/branches.md): the branch map — `development`, `main`, lane branches, the throwaway ship-check branch — and which command creates, commits to and deletes each one;
+- [branches.md](references/branches.md): the branch map — `development`, `main`, lane branches, the gate folder — and which command creates, commits to and deletes each one;
 - [lanes.md](references/lanes.md): a single task or fix works in place; a batch gets one branch and worktree per task, built in parallel and landed by `/jod:land`; with [runner-orca.md](references/runner-orca.md) (Orca workers) and [runner-local.md](references/runner-local.md) (git worktrees with subagents, or the session itself).
 - [processes.md](references/processes.md): keep the user's machine usable: no watchers, stop everything you start, one heavy run per repo at a time, half the cores. Every jod command starts with its sweep (§3).
 - [report.md](references/report.md): how each command reports, in the shape that fits its job (an incident note for a fix, release notes and a runbook for a ship, a land log for `/jod:land`).
@@ -66,7 +66,7 @@ The rules below apply in every mode. In `new`, "the plan justifies it" is usuall
 A change isn't done until **everything that depends on it** has changed too: every layer or surface the profile lists (API, UI, SDKs, CLI, MCP, docs, marketing site, internal docs, whatever this repo has), plus tests, fixtures, stored data and clients already in use. [impact.md](references/impact.md) says how to find them: name what changes, search the whole repo, think past the search, write the impact map, then prove coverage.
 
 ## 5. Done means evidence
-A command you ran **in this session, on the code as it is now**, its exit code and the counts (a pass stays valid until a file it covers changes: [verify.md](references/verify.md)). "Should work", "probably", a run from before the last change, or a subagent saying it passed is not evidence: re-run it. Lint passing doesn't prove a typecheck; a typecheck doesn't prove behaviour; unit tests don't prove the e2e.
+A command you ran **in this session, on the code as it is now**, its exit code and the counts (a pass stays valid until a file it covers changes, and gate passes carry over through the gate record: [verify.md](references/verify.md)). "Should work", "probably", a run from before the last change, or a subagent saying it passed is not evidence: re-run it. Lint passing doesn't prove a typecheck; a typecheck doesn't prove behaviour; unit tests don't prove the e2e.
 
 ## 6. Never, unless the user says so in this conversation
 - Commit, push, merge or deploy outside `/jod:land` and `/jod:ship` (a builder committing plan steps on its own lane branch is the one exception). Work lands on `development`; lanes merge into `development`; **only `/jod:ship` touches `main`**. No PRs.

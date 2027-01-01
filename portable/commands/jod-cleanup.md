@@ -19,12 +19,6 @@ If your tools include a `skill` tool, calling `skill({ name: "jod-cleanup" })` l
 
 Scope: from the request (a path or area, and/or a kind; default: the whole repo, every kind)
 
-**`release` scope** (run by `/jod-ship` before its gate): only what the release adds or orphans.
-- The lines and files changed in `git diff main...development`: bad comments in added lines, leftover debug logging, commented-out code, new TODOs without an owner.
-- What those commits made dead: exports, files, dependencies, config and tests whose last user was removed in the release.
-- Old debt in untouched files stays out of a release cleanup; that's the regular cleanup's job.
-- No land (§5): ship commits and pushes these itself.
-
 Dead code, stale comments and forgotten files make every later change slower: more to read, more to search, more to keep green. Cleanup removes them on purpose, on a rhythm, instead of as drive-by tidying inside feature work. It **never changes behaviour**: it removes only what it can show is unused, and only what the user picked.
 
 Read `.claude/jod.md` (the profile: Hands-off and generated code) and the comment rules in [principles.md](../jod-engineering/references/principles.md) §2.
@@ -68,7 +62,6 @@ One kind (or one area) per group, so each becomes its own commit.
 ## 5. Land
 Once the removals are in, run [land](../jod-land/SKILL.md) yourself, right away: read it and follow it to the end, including the commands under its Context. Don't ask first and don't hand it back to the user. It commits one commit per kind, merges, pushes `development` and cleans up branches; its asks and limits still apply.
 - **Nothing removed and nothing changed:** skip it.
-- **Release scope:** skip it (`/jod-ship` commits those).
 
 ## Never
 Change behaviour, rename or restructure, delete data or run migrations, touch Hands-off or generated paths by hand, or remove anything that is only "probably" unused.

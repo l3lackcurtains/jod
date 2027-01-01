@@ -31,6 +31,7 @@ Full gate: `uv sync --frozen && uv run pyright && uv run pytest && uv run ruff c
 - Health: `GET /healthz` on :8000. Smoke: `GET /trails?limit=1`.
 - Production env example: `.env.production.example`.
 - Migrations: `alembic upgrade head` runs in the container entrypoint before uvicorn starts.
+- Not checked locally: none.
 
 ## Local environment
 - Claude may start `uv run fastapi dev` (:8000).
