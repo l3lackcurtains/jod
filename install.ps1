@@ -81,7 +81,7 @@ try {
       foreach ($folder in 'commands', 'command') {
         $old = Join-Path $configDir $folder
         if (-not (Test-Path $old)) { continue }
-        foreach ($name in 'cleanup', 'commit', 'engineering', 'fix', 'hotfix', 'init', 'land', 'setup', 'ship', 'task') {
+        foreach ($name in 'cleanup', 'commit', 'engineering', 'fix', 'hotfix', 'init', 'land', 'setup', 'ship', 'status', 'task') {
           $file = Join-Path $old "jod-$name.md"
           if (Test-Path $file) { Remove-Item $file -Force }
         }

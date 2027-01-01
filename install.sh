@@ -96,7 +96,7 @@ for t in "${expanded[@]}"; do
       mkdir -p "$cfg/plugins"
       cp "$src/opencode/jod.js" "$cfg/plugins/jod.js"
       # jod before 2.4 installed /jod-task style command files; they would show up twice.
-      for name in cleanup commit engineering fix hotfix init land setup ship task; do
+      for name in cleanup commit engineering fix hotfix init land setup ship status task; do
         rm -f "$cfg/commands/jod-$name.md" "$cfg/command/jod-$name.md"
       done
       rmdir "$cfg/commands" "$cfg/command" 2>/dev/null || true

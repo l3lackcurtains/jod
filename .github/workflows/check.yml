@@ -20,9 +20,9 @@ jobs:
           test -f "$HOME/.zcode/skills/jod-engineering/references/principles.md"
           test -f "$HOME/.agents/skills/jod-engineering/scripts/jod.sh"
           mkdir -p "$HOME/.config/opencode/commands"
-          touch "$HOME/.config/opencode/commands/jod-task.md"
+          touch "$HOME/.config/opencode/commands/jod-task.md" "$HOME/.config/opencode/commands/jod-status.md"
           bash install.sh opencode gemini
-          test ! -e "$HOME/.config/opencode/commands/jod-task.md"
+          test ! -e "$HOME/.config/opencode/commands"
           test -f "$HOME/.gemini/commands/jod/task.toml"
           cp "$HOME/.config/opencode/plugins/jod.js" "$HOME/.config/opencode/plugins/jod.mjs"
           node --input-type=module -e '
