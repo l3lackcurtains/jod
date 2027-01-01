@@ -39,4 +39,4 @@ The impact map is where the plan's scope fence comes from. A surface you add lat
 ## 5. Prove coverage
 - **After the build,** run every search again. The old value may remain only where it's intentional (compatibility code, changelog entries, migration scripts), and each such hit gets a reason.
 - **Each row of the map needs evidence** that it holds: a test, a typecheck, a rebuilt client, or a doc you re-read.
-- **Report the map** with each row's status: done, n/a, or left (and why). Review and `/jod-ship` check it.
+- **Report the map** with each row's status: done, n/a, or left (and why). Review and `/jod:ship` check it.

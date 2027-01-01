@@ -1,6 +1,7 @@
 # Jod profile: shop-cart
 
 ## How we work
+- Auto task: `off`.
 - Mode: `established`. Small library, consistent patterns.
 - Plan approval: `fast path for small changes`.
 - Tests: `test-first where it pays`.

@@ -12,7 +12,7 @@ ORCA worktree create --name <slug> --base-branch development --branch jod/<type>
 - Record the worktree path from the JSON in the plan.
 
 ## `orca.yaml`: setup, archive, shared folders
-Orca reads `orca.yaml` at the repo root, from the branch a new worktree starts from (so it must be committed on `development`). `/jod-init` offers to write it; it is a repo file, so only on the user's yes, and `/jod-land` commits it.
+Orca reads `orca.yaml` at the repo root, from the branch a new worktree starts from (so it must be committed on `development`). `/jod:init` offers to write it; it is a repo file, so only on the user's yes, and `/jod:land` commits it.
 ```yaml
 scripts:
   setup: |
@@ -44,7 +44,7 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
 - Never pass `--keep-open` unless the user asks: a finished worker closes and frees its terminal and memory.
 - **The spec** (self-contained; the worker knows nothing else):
   - "You are a jod builder for one lane." The worktree, the branch, and the absolute paths of the plan and of the profile (both in the main checkout).
-  - "Run `/jod-task build <slug>` (a fix lane: `/jod-fix <slug> no-land`), or load that skill's build steps, with the jod engineering skill, and follow its lanes guide (`references/lanes.md`) §4–§5."
+  - "Run `/jod:task build <slug>` (a fix lane: `/jod:fix <slug> no-land`), or load that skill's build steps, with the jod engineering skill, and follow its lanes guide (`references/lanes.md`) §4–§5."
   - The rules that matter most, repeated: only this worktree; only the focused test; commit each step on the branch; never push or merge; on drift or any decision, `ask` and end your turn; finish with `worker_done` carrying the commits, the focused test results, the coverage table and anything noticed.
 - Record the receipt's `dispatchId` as `builder:` in the plan (land and status use it), then **end your turn**. Orca wakes you.
 
@@ -61,7 +61,7 @@ ORCA orchestration worker-start --environment local --worktree branch:jod/<type>
 - `ORCA worktree ps --json` lists every lane with its comment; use it instead of guessing.
 - **Workers only start in workspaces Orca knows.** A checkout made with plain `git worktree add` may not be one yet (`selector_not_found`): create any checkout a worker needs through `ORCA worktree create`.
 
-## Reviewers in `/jod-land`
+## Reviewers in `/jod:land`
 One worker per ready lane, started together ([land/phases/review.md](../../jod-land/phases/review.md)):
 - `--agent`: the profile's `Reviewer agent`, else the run's agent — a fresh worker, never the builder's session ([Agents in a run](#agents-in-a-run)). Switch only when that agent cannot start or sign in.
 - `--worktree branch:<lane>` and a read-only spec file per lane (the brief in that file, step 2).

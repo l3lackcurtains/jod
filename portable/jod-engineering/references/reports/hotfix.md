@@ -1,4 +1,4 @@
-# `/jod-hotfix`: a hotfix note
+# `/jod:hotfix`: a hotfix note
 
 ```markdown
 ## ✅ Hotfixed: checkout total negative with a 10% coupon · merged to `main` as `a1b2c3d`

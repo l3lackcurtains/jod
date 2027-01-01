@@ -75,6 +75,7 @@ Use AskUserQuestion: one round of up to 4 questions.
   - does pushing `main` deploy (then confirm the timing first)?
 - **Rigor:**
   - **Plan approval:** always / fast path for small changes (recommended) / only for multi-step work. Risky plans always wait.
+  - **Auto task:** write `on` without asking, and mention it in the report: a plain request for a code change starts `/jod:task`, which then asks before landing. `off` turns it off.
   - **Landing:** `auto` (recommended): small and normal work lands and pushes to `development` by itself, risky work waits for a yes; or `always ask`. If pushing `development` deploys anywhere, say so here.
   - **Tests:** test-first where it pays (recommended) / tests after, in the same change / only for logic and bugs.
 - **Lanes:** how many tasks may build at once (`Parallel tasks`; recommend 2).
@@ -90,7 +91,7 @@ With `refresh`:
 - Read the existing profile first and keep what the user wrote. Update only what the repo shows has changed.
 - Re-ask only the questions whose answer may have changed. For example, the Mode may move from `new` to `growing` as the codebase grows.
 - **Upgrade a 1.x profile** to what this version reads, keeping the user's values:
-  - add `Landing: auto`, `Runner`, `Parallel tasks: 2` and the worktree setup line; drop sections this version no longer writes (Agents, Architecture, Conventions, Reference implementations, Cleanup, Gotchas, Parallel sessions), keeping any the user wrote only if they ask;
+  - add `Landing: auto`, `Auto task: on`, `Runner`, `Parallel tasks: 2` and the worktree setup line; drop sections this version no longer writes (Agents, Architecture, Conventions, Reference implementations, Cleanup, Gotchas, Parallel sessions), keeping any the user wrote only if they ask;
   - add the `Live` and `Not checked locally` lines under Production, and, when `start` is a Docker command, the command the image runs;
   - replace watch-mode typecheck commands with their one-shot form, and cap full-test commands at half the cores;
   - update references to the old command names: `setup` is now `/jod:init`, `commit` is now `/jod:land`, and `/jod:task test` and `check` are land's test and check phases;

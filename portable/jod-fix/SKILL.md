@@ -1,13 +1,13 @@
 ---
 name: jod-fix
-description: "Fix a bug properly. Reproduce it, trace the root cause backward, search for the same bug elsewhere, then fix it test-first with a revert check, and land it. Small and normal fixes land by themselves; risky ones (money, login, permissions, data, public API) wait for your yes."
+description: "Fix a bug properly. Reproduce it, trace the root cause backward, search for the same bug elsewhere, then fix it test-first with a revert check, and land it. Small and normal fixes land by themselves; risky ones (money, login, permissions, data, public API) wait for your yes. Also when the user types /jod:fix."
 ---
 
-# /jod-fix
+# /jod:fix
 
 Bug report: the user's description
 
-A fix runs like [`/jod-task`](../jod-task/SKILL.md): the same paths (quick, standard, risky), the same place to work, the same landing. Only the front is different: it proves the bug and its cause first. **No fix before the root cause is shown with evidence.**
+A fix runs like [`/jod:task`](../jod-task/SKILL.md): the same paths (quick, standard, risky), the same place to work, the same landing. Only the front is different: it proves the bug and its cause first. **No fix before the root cause is shown with evidence.**
 
 Start as [task](../jod-task/SKILL.md) §2 says. Match the surrounding code ([patterns.md](../jod-engineering/references/patterns.md)): no new style or helper when one exists. A plan slug with `kind: fix`: resume at §5, in its lane if it has a branch.
 
@@ -53,6 +53,6 @@ In place, or in the lane by its builder ([lanes.md](../jod-engineering/reference
 These focused runs are the only test runs before landing.
 
 ## 6. Land and report
-Set the plan's `status: built`, then land as [task](../jod-task/SKILL.md) §4 says: quick and standard fixes by themselves, risky ones after a yes, none with `no-land`.
+Set the plan's `status: built`, then land as [task](../jod-task/SKILL.md) §4 says: quick and standard fixes by themselves, risky ones after a yes, none with `no-land`. Reached from a task that started on its own: always ask first.
 
 Report as an incident note ([reports/fix.md](../jod-engineering/references/reports/fix.md)): symptom, cause with `path:line`, fix, same bug elsewhere, proof (the regression test red without the fix and green with it, then the land counts), anything that **needs you** outside the code, and land's closing line.

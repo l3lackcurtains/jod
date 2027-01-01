@@ -18,13 +18,13 @@ git pull && git worktree add -b jod/<type>/<slug> .claude/worktrees/<slug> devel
 
 ## While it runs
 - **Status:** a status line in chat after each step (`✅ invoice-csv-export 2/4 · built, committed a1b2c3d`).
-- **BLOCKED:** ask the user, write the answer into the plan, then resume the lane with a builder that reads it (continue the same subagent if the tool allows it, otherwise a fresh one on `/jod-task build <slug>`).
+- **BLOCKED:** ask the user, write the answer into the plan, then resume the lane with a builder that reads it (continue the same subagent if the tool allows it, otherwise a fresh one on `/jod:task build <slug>`).
 
 ## Land and drop
 - Remove a landed or dropped lane **from the main checkout** (a shell still inside the worktree locks it on Windows): first stop anything registered for its worktree ([processes.md](processes.md); a running server holds file locks on Windows), then `git worktree remove .claude/worktrees/<slug>`, then `git branch -d jod/<type>/<slug>` (`-D` only for a drop the user confirmed).
 - **Refused because the worktree has changes:** the lane's own work is all committed, so they came from elsewhere (a code indexer, an editor, a stray debug edit). List them (`git -C <worktree> status --short`), confirm none is lane work that missed a commit, and use `--force` only after the user's yes.
 - `git worktree list` and `git branch --list 'jod/*'` show the lanes.
 
-## Reviewers in `/jod-land`
+## Reviewers in `/jod:land`
 - **Subagents:** a fresh read-only subagent per lane, never the one that built it, all started in the background together, briefed per [land/phases/review.md](../../jod-land/phases/review.md) step 2.
 - **Inline:** review it yourself, reading the diff cold.

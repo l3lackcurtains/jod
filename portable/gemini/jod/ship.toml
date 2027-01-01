@@ -1,0 +1,2 @@
+description = "Release development to main in one run: lands pending work, reviews the release in proportion to its risk, fixes what it finds and carries on, reuses the checks land already passed, builds and starts the release in a separate folder (no Docker, never disturbing a running dev app), merges development into main, and checks the live site after an automatic deploy."
+prompt = "The user typed /jod:ship. Activate the jod-ship skill and follow it exactly and in order, without skipping a phase.\n\nArguments: {{args}}"

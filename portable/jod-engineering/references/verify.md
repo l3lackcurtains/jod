@@ -16,7 +16,7 @@ On failure, fix the cause, not the test.
 Full suites and production builds run in the **gate folder**, a separate checkout of the exact commit. The main checkout is never built in: that would overwrite what a running dev app is serving. `jod.sh` (in this skill's `scripts/`) does the fixed steps:
 
 ```
-jod.sh open development "/jod-land"                     # lock + clean checkout; prints the folder
+jod.sh open development "/jod:land"                     # lock + clean checkout; prints the folder
 jod.sh install -- <the profile's frozen install>        # skipped when no lockfile or manifest changed
 jod.sh run tests:api  api,packages/shared -- <command>  # runs it, or prints REUSED
 jod.sh run build:web  web,packages/shared -- <command>

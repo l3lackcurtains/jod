@@ -1,0 +1,2 @@
+description = "Renamed to /jod:land. Kept until 2.1 so existing habits and docs keep working: it runs /jod:land with the same arguments."
+prompt = "The user typed /jod:commit. Activate the jod-commit skill and follow it exactly and in order, without skipping a phase.\n\nArguments: {{args}}"

@@ -1,4 +1,4 @@
-# `/jod-land`: a land log
+# `/jod:land`: a land log
 
 Short. One row per lane; the checks are the proof:
 ```markdown
@@ -12,5 +12,5 @@ Short. One row per lane; the checks are the proof:
 **Fix · Bluesky comments missing:** sync only fetched the last 7 days (`comments.service.ts:212`); now walks every post, paged. Threads had the same bug, fixed.
 **Not landed:** `jod/feat/bulk-archive` (building, step 2/4)
 **Processes:** 0 left running
-**Ready to ship:** 4 changes, the oldest 2 days. Run `/jod-ship` when you want them live.
+**Ready to ship:** 4 changes, the oldest 2 days. Run `/jod:ship` when you want them live.
 ```

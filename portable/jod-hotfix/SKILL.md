@@ -1,9 +1,9 @@
 ---
 name: jod-hotfix
-description: "Fix something wrong in production now, without shipping what is waiting on development. Branches from main, makes the smallest fix with a failing test first, has it reviewed, runs the full gate and a production check, merges into main only after a yes, then merges main back into development so the two never drift. Runs when you ask, or when /jod-ship blocks on a small issue that is already in production. Never a PR."
+description: "Fix something wrong in production now, without shipping what is waiting on development. Branches from main, makes the smallest fix with a failing test first, has it reviewed, runs the full gate and a production check, merges into main only after a yes, then merges main back into development so the two never drift. Runs when you ask, or when /jod:ship blocks on a small issue that is already in production. Never a PR. Also when the user types /jod:hotfix."
 ---
 
-# /jod-hotfix
+# /jod:hotfix
 
 Bug report: the user's description
 
@@ -11,9 +11,9 @@ Bug report: the user's description
 
 **Git:** basic commands only ([branches.md](../jod-engineering/references/branches.md) §3). **`jod.sh`** is `sh "<folder of the jod-engineering skill>/scripts/jod.sh"`. **Never** open a PR, force-push, commit on `main` directly, or merge anything but the hotfix branch into `main`.
 
-The one path into `main` besides `/jod-ship`. It ships a fix **without** the commits waiting on `development`, so it is only for something already wrong in production. Branch names and how production runs come from `.claude/jod.md`.
+The one path into `main` besides `/jod:ship`. It ships a fix **without** the commits waiting on `development`, so it is only for something already wrong in production. Branch names and how production runs come from `.claude/jod.md`.
 
-**When it runs:** you ask for it, or `/jod-ship` blocks on a small issue that is already in `main` and you say yes. Anything that isn't broken in production yet is fixed on `development` (`/jod-fix`, `/jod-land`, `/jod-ship`).
+**When it runs:** you ask for it, or `/jod:ship` blocks on a small issue that is already in `main` and you say yes. Anything that isn't broken in production yet is fixed on `development` (`/jod:fix`, `/jod:land`, `/jod:ship`).
 
 ## Context
 - Branch: run `git branch --show-current`
@@ -22,8 +22,8 @@ The one path into `main` besides `/jod-ship`. It ships a fix **without** the com
 - Left running by jod: run `cat ~/.jod/proc/* 2>/dev/null || echo "none"`
 
 ## 1. Start
-- Read `.claude/jod.md` (missing → offer `/jod-init`) and check for leftovers (`jod.sh proc list`).
-- **A clean tree.** With uncommitted changes, run [land](../jod-land/SKILL.md) yourself first (skip its final 'what next?' question), then continue. Never carry work onto `main`; if land ends blocked, stop.
+- Read `.claude/jod.md` (missing → offer `/jod:init`) and check for leftovers (`jod.sh proc list`).
+- **A clean tree.** With uncommitted changes, open [land](../jod-land/SKILL.md) as a file and follow it first (not as a command: only the user can start it) (skip its final 'what next?' question), then continue. Never carry work onto `main`; if land ends blocked, stop.
 - `git checkout main`, `git pull`, then `git status`: `main` must be level with `origin/main`. Note its commit (`git log -1 --format=%H`): this is what production runs.
 - `git checkout -b jod/hotfix/<slug>`. One hotfix at a time; if a `jod/hotfix/*` branch already exists, ask **'`<branch>` is an unfinished hotfix: continue it or drop it?'** and wait.
 
@@ -35,7 +35,7 @@ A hotfix is allowed only when all hold:
 - no dependency, migration, schema, env var, infra or deploy change (anything one-way);
 - it needs nothing that is only on `development`.
 
-If any fails: stop and ask **'This is not hotfix-sized: <why>. Fix it on `development` with `/jod-fix` instead? yes/no'** and wait. If it touches money, auth, permissions or user data, also ask **'This touches <area>. Go on with a hotfix? yes/no'** and wait.
+If any fails: stop and ask **'This is not hotfix-sized: <why>. Fix it on `development` with `/jod:fix` instead? yes/no'** and wait. If it touches money, auth, permissions or user data, also ask **'This touches <area>. Go on with a hotfix? yes/no'** and wait.
 
 ## 3. Fix it, test first
 As [fix](../jod-fix/SKILL.md) does: find the cause backward from the symptom (cite `path:line`), write a regression test that fails first, make the smallest change that turns it green, then revert the fix once to see the test fail again. Hunt the same bug nearby, but fix only what production needs; the rest goes in 'Noticed, not done'. Commit on the hotfix branch: `fix(scope): …`, with a short body.

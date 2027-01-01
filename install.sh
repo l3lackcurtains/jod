@@ -9,12 +9,12 @@
 #   zcode    ~/.zcode/skills          ZCode
 #   claude   ~/.claude/skills         Claude Code without the plugin (also read by OpenCode, Cursor)
 #   cursor   ~/.cursor/skills
-#   opencode ~/.config/opencode/skills + ~/.config/opencode/commands (prefer --project)
+#   opencode ~/.config/opencode/skills + /jod:* commands (prefer --project)
 #   copilot  ~/.copilot/skills
-#   gemini   ~/.gemini/skills
+#   gemini   ~/.gemini/skills + /jod:* commands
 #   all      agents + zcode
 # --project       install into the current repo instead of your home folder (recommended for opencode)
-# --commands-only install only the /jod-* OpenCode command files (skills already installed elsewhere)
+# --commands-only install only the /jod:* commands (opencode, gemini; skills already installed elsewhere)
 set -euo pipefail
 
 REPO="l3lackcurtains/jod"
@@ -46,23 +46,14 @@ dir_for() {
   esac
 }
 
-# Only OpenCode has this split: a SKILL.md is loaded by the model on demand, while
-# <config>/commands/*.md are the real slash commands. The plural folder is the
-# documented one; the singular folder is a legacy location cleaned up below.
-command_dir_for() {
+# Where a tool keeps its own config. Only these two can register /jod:* commands; elsewhere
+# the skill is loaded by name or by its description.
+config_dir_for() {
   local base
   if [ "$scope" = "project" ]; then base="$PWD"; else base="$HOME"; fi
   case "$1" in
-    opencode) if [ "$scope" = "project" ]; then echo "$base/.opencode/commands"; else echo "$HOME/.config/opencode/commands"; fi ;;
-    *) echo "" ;;
-  esac
-}
-
-legacy_command_dir_for() {
-  local base
-  if [ "$scope" = "project" ]; then base="$PWD"; else base="$HOME"; fi
-  case "$1" in
-    opencode) if [ "$scope" = "project" ]; then echo "$base/.opencode/command"; else echo "$HOME/.config/opencode/command"; fi ;;
+    opencode) if [ "$scope" = "project" ]; then echo "$base/.opencode"; else echo "$HOME/.config/opencode"; fi ;;
+    gemini) echo "$base/.gemini" ;;
     *) echo "" ;;
   esac
 }
@@ -84,8 +75,8 @@ else
 fi
 
 for t in "${expanded[@]}"; do
-  if [ "$commands_only" -eq 1 ] && [ -z "$(command_dir_for "$t")" ]; then
-    echo "jod: $t has no /jod-* command files; use the opencode target (or omit --commands-only)" >&2
+  if [ "$commands_only" -eq 1 ] && [ -z "$(config_dir_for "$t")" ]; then
+    echo "jod: $t has no /jod:* commands; use the opencode or gemini target (or omit --commands-only)" >&2
     continue
   fi
   if [ "$commands_only" -eq 0 ]; then
@@ -99,23 +90,22 @@ for t in "${expanded[@]}"; do
     echo "jod: installed $(ls -d "$src"/jod-* | wc -l | tr -d ' ') skills → $dest"
   fi
 
-  cdir="$(command_dir_for "$t")"
-  if [ -n "$cdir" ] && [ -d "$src/commands" ]; then
-    mkdir -p "$cdir"
-    for command in "$src"/commands/jod-*.md; do
-      name="$(basename "$command")"
-      rm -f "${cdir:?}/$name"
-      cp "$command" "$cdir/$name"
-    done
-    # Old jod command stubs in the legacy singular folder would shadow these.
-    ldir="$(legacy_command_dir_for "$t")"
-    if [ -d "$ldir" ]; then
-      for old in "$ldir"/jod-*.md; do
-        [ -e "$old" ] && rm -f "$old"
+  cfg="$(config_dir_for "$t")"
+  case "$t" in
+    opencode)
+      mkdir -p "$cfg/plugins"
+      cp "$src/opencode/jod.js" "$cfg/plugins/jod.js"
+      # jod before 2.4 installed /jod-task style command files; they would show up twice.
+      for name in cleanup commit engineering fix hotfix init land setup ship task; do
+        rm -f "$cfg/commands/jod-$name.md" "$cfg/command/jod-$name.md"
       done
-      rmdir "$ldir" 2>/dev/null || true
-    fi
-    echo "jod: installed $(ls -d "$src"/commands/jod-*.md | wc -l | tr -d ' ') commands → $cdir"
-  fi
+      rmdir "$cfg/commands" "$cfg/command" 2>/dev/null || true
+      echo "jod: installed the /jod:* commands → $cfg/plugins/jod.js (restart OpenCode)" ;;
+    gemini)
+      rm -rf "${cfg:?}/commands/jod"
+      mkdir -p "$cfg/commands"
+      cp -R "$src/gemini/jod" "$cfg/commands/jod"
+      echo "jod: installed the /jod:* commands → $cfg/commands/jod" ;;
+  esac
 done
-echo "jod: next, run /jod-init (or ask your agent to use the jod-init skill) in your repo."
+echo "jod: next, run /jod:init (or ask your agent to use the jod-init skill) in your repo."

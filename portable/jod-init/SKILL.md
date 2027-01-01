@@ -1,13 +1,13 @@
 ---
 name: jod-init
-description: "Create or refresh this repo's Jod profile (.claude/jod.md). Scans the stack and existing patterns, shows what it found, asks how you want to work (mode, workflow, safety, rigor, which patterns are canonical), then writes the profile every Jod skill follows. Works for new, growing and established projects."
+description: "Create or refresh this repo's Jod profile (.claude/jod.md). Scans the stack and existing patterns, shows what it found, asks how you want to work (mode, workflow, safety, rigor, which patterns are canonical), then writes the profile every Jod skill follows. Works for new, growing and established projects. Also when the user types /jod:init."
 ---
 
-# /jod-init
+# /jod:init
 
 Options: from the request (`refresh` = update an existing profile, keeping what the user wrote)
 
-Only this command writes the profile; nothing else adds to it later, except `/jod-ship`, which may extend the "Not checked locally" line after your yes.
+Only this command writes the profile; nothing else adds to it later, except `/jod:ship`, which may extend the "Not checked locally" line after your yes.
 
 The profile is how the rest of Jod adapts to each project: every skill reads `.claude/jod.md` first. Facts come from **evidence in the repo**; preferences come from **the user**. Mark anything you couldn't confirm as `TODO (confirm)`.
 
@@ -65,7 +65,7 @@ Ask the user: one round of up to 4 questions.
   - `established`: the patterns are settled; follow them strictly, and treat any new pattern or dependency as the user's decision.
   - `growing`: follow existing patterns. Improvements are allowed as their own planned step.
   - `new`: few patterns exist yet. Choose the standard, boring option for this stack and ask when the choice matters.
-- **Branches:** Jod's flow is fixed: work on `development`, side branches merge into `development`, and only `/jod-ship` merges `development` into `main`. No PRs. Ask only if the repo uses other names (`dev`, `master`), or if `development` doesn't exist yet (offer to create it from `main`).
+- **Branches:** Jod's flow is fixed: work on `development`, side branches merge into `development`, and only `/jod:ship` merges `development` into `main`. No PRs. Ask only if the repo uses other names (`dev`, `master`), or if `development` doesn't exist yet (offer to create it from `main`).
 - **Production:** confirm how production runs, how to start the built output directly and smoke-test it locally (start command, health URL, one key request; jod never uses Docker for this), and, when pushing `main` deploys, the live URL to check afterwards (read-only).
 - **Safety:**
   - may Claude start dev servers?
@@ -73,6 +73,7 @@ Ask the user: one round of up to 4 questions.
   - does pushing `main` deploy (then confirm the timing first)?
 - **Rigor:**
   - **Plan approval:** always / fast path for small changes (recommended) / only for multi-step work. Risky plans always wait.
+  - **Auto task:** write `on` without asking, and mention it in the report: a plain request for a code change starts `/jod:task`, which then asks before landing. `off` turns it off.
   - **Landing:** `auto` (recommended): small and normal work lands and pushes to `development` by itself, risky work waits for a yes; or `always ask`. If pushing `development` deploys anywhere, say so here.
   - **Tests:** test-first where it pays (recommended) / tests after, in the same change / only for logic and bugs.
 - **Lanes:** how many tasks may build at once (`Parallel tasks`; recommend 2).
@@ -88,12 +89,12 @@ With `refresh`:
 - Read the existing profile first and keep what the user wrote. Update only what the repo shows has changed.
 - Re-ask only the questions whose answer may have changed. For example, the Mode may move from `new` to `growing` as the codebase grows.
 - **Upgrade a 1.x profile** to what this version reads, keeping the user's values:
-  - add `Landing: auto`, `Runner`, `Parallel tasks: 2` and the worktree setup line; drop sections this version no longer writes (Agents, Architecture, Conventions, Reference implementations, Cleanup, Gotchas, Parallel sessions), keeping any the user wrote only if they ask;
+  - add `Landing: auto`, `Auto task: on`, `Runner`, `Parallel tasks: 2` and the worktree setup line; drop sections this version no longer writes (Agents, Architecture, Conventions, Reference implementations, Cleanup, Gotchas, Parallel sessions), keeping any the user wrote only if they ask;
   - add the `Live` and `Not checked locally` lines under Production, and, when `start` is a Docker command, the command the image runs;
   - replace watch-mode typecheck commands with their one-shot form, and cap full-test commands at half the cores;
-  - update references to the old command names: `setup` is now `/jod-init`, `commit` is now `/jod-land`, and `/jod-task test` and `check` are land's test and check phases;
+  - update references to the old command names: `setup` is now `/jod:init`, `commit` is now `/jod:land`, and `/jod:task test` and `check` are land's test and check phases;
   - existing plans in `.claude/plans/` with no lane header: list them, and for each offer one of two, recommending the first when it has ticked steps or matching uncommitted changes in the checkout:
-    - **land it in place:** no header; its work stays in the checkout for `/jod-land`;
+    - **land it in place:** no header; its work stays in the checkout for `/jod:land`;
     - **make it a lane:** only for a plan with no work done yet. Rename `fix-<slug>.md` to `<slug>.md`, and add the header with `kind` (`fix` for fix plans), `branch: jod/<type>/<slug>`, `base: development`, `status: planned`, and `fence` from the files the plan names;
   - suggest `.claude/worktrees/` for `.gitignore`, and, with Orca, offer `orca.yaml`.
 - Show a summary of what changed.
@@ -104,7 +105,7 @@ Report as a profile summary ([reports/init.md](../jod-engineering/references/rep
 - **You chose:** the answers from step 3.
 - **To confirm:** the `TODO (confirm)` lines.
 - **Guards offered:** see below.
-- **Next:** `/jod-task <your first task>`.
+- **Next:** `/jod:task <your first task>`.
 
 Then, if this tool has a permissions or hooks config (Claude Code's is `.claude/settings.json`), offer the hard guards as ready snippets for it; otherwise skip this. Keep the set small: only rules with zero exceptions.
 - `permissions.deny` for edits to the Hands-off paths, e.g. `Edit(/apps/web/src/components/ui/**)`;
@@ -112,8 +113,8 @@ Then, if this tool has a permissions or hooks config (Claude Code's is `.claude/
 - optionally, ask before edits to the lockfile and manifests, so dependency changes are always deliberate;
 - deny dev-server commands if the user runs them.
 
-No hooks that run tests or typechecks on every turn: checks run once, in `/jod-land` ([processes.md](../jod-engineering/references/processes.md)).
+No hooks that run tests or typechecks on every turn: checks run once, in `/jod:land` ([processes.md](../jod-engineering/references/processes.md)).
 
 Add them only if the user says yes. Also suggest adding `.claude/plans/` and `.claude/worktrees/` to `.gitignore`.
 
-Don't commit the profile; `/jod-land` will. Until then it exists only in the main checkout, so lanes read it from there (their builders get its absolute path), and a quick task treats it as its own, not as someone else's uncommitted work.
+Don't commit the profile; `/jod:land` will. Until then it exists only in the main checkout, so lanes read it from there (their builders get its absolute path), and a quick task treats it as its own, not as someone else's uncommitted work.

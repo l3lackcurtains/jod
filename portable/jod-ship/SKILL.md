@@ -1,13 +1,13 @@
 ---
 name: jod-ship
-description: "Release development to main in one run: lands pending work, reviews the release in proportion to its risk, fixes what it finds and carries on, reuses the checks land already passed, builds and starts the release in a separate folder (no Docker, never disturbing a running dev app), merges development into main, and checks the live site after an automatic deploy."
+description: "Release development to main in one run: lands pending work, reviews the release in proportion to its risk, fixes what it finds and carries on, reuses the checks land already passed, builds and starts the release in a separate folder (no Docker, never disturbing a running dev app), merges development into main, and checks the live site after an automatic deploy. Also when the user types /jod:ship."
 ---
 
-# /jod-ship
+# /jod:ship
 
 Options: from the request (`verdict-only` = review and check, report, don't fix or merge)
 
-The only way `development` gets into `main`; `/jod-hotfix` is the one other way in, for something already broken in production. No PRs. Branch names, how production runs, and whether pushing `main` deploys come from `.claude/jod.md`.
+The only way `development` gets into `main`; `/jod:hotfix` is the one other way in, for something already broken in production. No PRs. Branch names, how production runs, and whether pushing `main` deploys come from `.claude/jod.md`.
 
 **One run, no loops.** Land pending work, fix findings and re-run what a fix affects, all here. Stop only for the reasons in §4 and the release question in §6.
 
@@ -25,10 +25,10 @@ The only way `development` gets into `main`; `/jod-hotfix` is the one other way 
 - Left running by jod: run `cat ~/.jod/proc/* 2>/dev/null || echo "none"`
 
 ## 1. Start
-- **Pending work lands first:** with uncommitted changes, unmerged branches, or commits no land reviewed, follow [land](../jod-land/SKILL.md) to the end (everything scope), then continue here. Don't ask: running ship is the go-ahead. If it ends blocked or red, stop.
+- **Pending work lands first:** with uncommitted changes, unmerged branches, or commits no land reviewed, open [land](../jod-land/SKILL.md) as a file and follow it to the end (everything scope), then continue here. Don't start it as a command (only the user can) and don't ask: running ship is the go-ahead. If it ends blocked or red, stop.
   - Only `.claude/jod.md` changed: ask **'Commit only `.claude/jod.md` as `chore(profile): <what changed>` and continue?'**
 - **In sync:** on `development`, `git pull`. Only ahead of origin: push it and go on. A pull or push that fails twice: stop and quote the error.
-- **`main` has nothing of its own:** `git log --no-merges development..origin/main` must be empty. If not, someone changed `main` directly: stop and say that `/jod-land` brings it in.
+- **`main` has nothing of its own:** `git log --no-merges development..origin/main` must be empty. If not, someone changed `main` directly: stop and say that `/jod:land` brings it in.
 - **Nothing waiting:** say "nothing to ship" and stop.
 
 ## 2. Review the release
@@ -67,12 +67,12 @@ Follow [verify.md](../jod-engineering/references/verify.md) "Gate" and "Producti
 ## 5. Verdict
 A table of each check → pass, reused or fail (counts, or the first error), then **RELEASE** or **BLOCK**.
 - **Couldn't be checked here:** the container image, and whatever the profile lists under "Not checked locally": name it and go on. Anything else: ask **'`<what>` can't be checked on this machine: <why>. Release without it, and remember that for next time? yes / just this once / no'**. On 'yes', add it to that profile line and commit it as `chore(profile): …`. A check that ran and **failed** is never "not checked".
-- **BLOCK:** say what's left and what decision it needs. Already broken on `main` too? Offer `/jod-hotfix`.
+- **BLOCK:** say what's left and what decision it needs. Already broken on `main` too? Offer `/jod:hotfix`.
 
 ## 6. Release (unless `verdict-only`)
 `development` must be exactly the checked commit, pushed (a profile-only commit from §5 is fine). New commits arrived: take them through §2–§4 first.
 
-If pushing `main` deploys, show the commits, the audit and the before and after steps, and ask **'Release to production now? yes/no'**. Otherwise running `/jod-ship` was the go-ahead.
+If pushing `main` deploys, show the commits, the audit and the before and after steps, and ask **'Release to production now? yes/no'**. Otherwise running `/jod:ship` was the go-ahead.
 ```
 git checkout main && git pull --ff-only origin main
 git merge --no-ff development -m "Release: <one-line summary>"

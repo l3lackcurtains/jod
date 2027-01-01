@@ -20,12 +20,12 @@ branch: jod/feat/invoice-csv-export      # lanes only, like the rest
 base: development
 worktree: <absolute path, once it exists>
 builder: <Orca dispatch id, subagent id, or inline>
-tip: <set by /jod-land before it catches the lane up>
+tip: <set by /jod:land before it catches the lane up>
 ---
 ```
 - `fence`: the files this work may change. Steps are a checklist, ticked as they are done.
 - In-place work has no `branch`, `base`, `worktree`, `builder` or `tip`.
-- `/jod-land` deletes the file once the work has landed. A lane with a quick plan saves one too, as `path: quick`.
+- `/jod:land` deletes the file once the work has landed. A lane with a quick plan saves one too, as `path: quick`.
 
 ## 3. Open a lane
 1. **Overlap:** compare the fence with every open plan. Overlapping code will conflict: ask whether to wait for that lane or fold this task into it. A shared README or index file is fine.
@@ -50,5 +50,5 @@ The builder follows [build.md](../../jod-task/phases/build.md) (a fix: [fix](../
 Coverage recorded, `status: built`, then report to the main session: commits, focused tests, coverage, assumptions, "Noticed, not done". The worktree stays until the lane lands. A slot is free now: open the oldest `planned` lane.
 
 ## 6. Resume or drop
-- **Resume** (`/jod-task build <slug>` or `/jod-fix <slug>`): a fresh builder from the first unticked step. A `planned` lane opens first; a plan with no branch resumes in place.
+- **Resume** (`/jod:task build <slug>` or `/jod:fix <slug>`): a fresh builder from the first unticked step. A `planned` lane opens first; a plan with no branch resumes in place.
 - **Drop:** remove the worktree, branch and plan, after a yes: unlanded commits are lost.

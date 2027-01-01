@@ -1,0 +1,2 @@
+description = "Show every jod lane and what it's waiting for: each task or fix branch with its step, builder and worktree, lanes ready to land, blocked lanes and their questions, overlapping lanes, leftovers (orphan branches, worktrees, plans), processes jod left running and who holds this repo's heavy-run lock. Read-only, except `drop <slug>` (remove a lane) and `stop` (stop leftover processes), each after a yes."
+prompt = "The user typed /jod:status. Activate the jod-status skill and follow it exactly and in order, without skipping a phase.\n\nArguments: {{args}}"

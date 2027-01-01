@@ -19,3 +19,14 @@ jobs:
           test -f "$HOME/.agents/skills/jod-task/SKILL.md"
           test -f "$HOME/.zcode/skills/jod-engineering/references/principles.md"
           test -f "$HOME/.agents/skills/jod-engineering/scripts/jod.sh"
+          mkdir -p "$HOME/.config/opencode/commands"
+          touch "$HOME/.config/opencode/commands/jod-task.md"
+          bash install.sh opencode gemini
+          test ! -e "$HOME/.config/opencode/commands/jod-task.md"
+          test -f "$HOME/.gemini/commands/jod/task.toml"
+          cp "$HOME/.config/opencode/plugins/jod.js" "$HOME/.config/opencode/plugins/jod.mjs"
+          node --input-type=module -e '
+            const { default: p } = await import("file://" + process.env.HOME + "/.config/opencode/plugins/jod.mjs")
+            const cfg = {}
+            await (await p.server()).config(cfg)
+            if (!cfg.command["jod:task"]?.template.includes("$ARGUMENTS")) throw new Error("no /jod:task command")'

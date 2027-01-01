@@ -1,4 +1,4 @@
-# `/jod-fix`: an incident note
+# `/jod:fix`: an incident note
 
 A story in order, so the cause is clear:
 ```markdown

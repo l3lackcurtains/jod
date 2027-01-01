@@ -1,4 +1,4 @@
-# `/jod-status`: a lane board
+# `/jod:status`: a lane board
 
 One line of totals, the lanes, then what needs the user:
 ```markdown
@@ -11,5 +11,5 @@ One line of totals, the lanes, then what needs the user:
 
 **Needs you:** bluesky-old-replies asks whether to walk all posts or the last 90 days (recommends all) · `jod/spike/csv` has no plan: drop it?
 **Machine:** 0 left running · heavy-run lock free
-**Next:** `/jod-land` (lands invoice-csv-export)
+**Next:** `/jod:land` (lands invoice-csv-export)
 ```

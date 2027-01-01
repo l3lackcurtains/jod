@@ -1,13 +1,13 @@
 ---
 name: jod-land
-description: "Review, test, commit and merge finished work into development, then push. Small and normal tasks land themselves; run this for everything else: risky work, your own edits, other branches, or a whole batch. Runs the full suites once in a separate folder, deletes merged branches, and says when there is enough to ship. Never commits to main."
+description: "Review, test, commit and merge finished work into development, then push. Small and normal tasks land themselves; run this for everything else: risky work, your own edits, other branches, or a whole batch. Runs the full suites once in a separate folder, deletes merged branches, and says when there is enough to ship. Never commits to main. Also when the user types /jod:land."
 ---
 
-# /jod-land
+# /jod:land
 
 Options: from the request (slugs = land only those; `no-push` = merge but don't push)
 
-`/jod-land` keeps `development` reviewed and green; `/jod-ship` releases it to `main`. No PRs. Branch names, commit style and the never-stage list come from `.claude/jod.md`.
+`/jod:land` keeps `development` reviewed and green; `/jod:ship` releases it to `main`. No PRs. Branch names, commit style and the never-stage list come from `.claude/jod.md`.
 
 **Asks:** one short question with the options and your recommendation, then stop and wait. Silence is not a yes. **Git:** basic commands only ([branches.md](../jod-engineering/references/branches.md) §3).
 
@@ -16,7 +16,7 @@ Options: from the request (slugs = land only those; `no-push` = merge but don't 
 **Read now:** the profile, [verify.md](../jod-engineering/references/verify.md), [review.md](../jod-engineering/references/review.md). Open anything else only when a step needs it.
 
 ## Scope
-- **One change** (a slug, or called by `/jod-task` or `/jod-fix` for what it just built): land only that change, meaning its lane, or in place the files it changed. Every other edit, branch and plan stays as it is: no sweep, no waiting for other builders, no clean-up of other branches. If `development` has unpushed commits that no land reviewed, commit but don't push, and say that a full `/jod-land` will.
+- **One change** (a slug, or called by `/jod:task` or `/jod:fix` for what it just built): land only that change, meaning its lane, or in place the files it changed. Every other edit, branch and plan stays as it is: no sweep, no waiting for other builders, no clean-up of other branches. If `development` has unpushed commits that no land reviewed, commit but don't push, and say that a full `/jod:land` will.
 - **Everything** (no slug): all finished work, however it was made: jod tasks, another tool, or the user's own edits, commits and branches. Afterwards only `development` and `main` remain, apart from the exceptions in §1.
 
 ## Context
@@ -76,4 +76,4 @@ After the last commit or merge, in the gate folder ([verify.md](../jod-engineeri
 ## Report
 In the shape of [reports/land.md](../jod-engineering/references/reports/land.md): what landed (commits, review, checks with counts, live check), what didn't and why, branches cleaned, files left alone, processes.
 
-End with `jod.sh waiting`. If it says "suggest a release", add one line: **Ready to ship: `<n>` changes, the oldest `<age>`. Run `/jod-ship` when you want them live.** It is a suggestion: never start a release from it. Otherwise end with "What would you like to work on next?"
+End with `jod.sh waiting`. If it says "suggest a release", add one line: **Ready to ship: `<n>` changes, the oldest `<age>`. Run `/jod:ship` when you want them live.** It is a suggestion: never start a release from it. Otherwise end with "What would you like to work on next?"

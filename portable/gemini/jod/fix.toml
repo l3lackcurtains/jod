@@ -1,0 +1,2 @@
+description = "Fix a bug properly. Reproduce it, trace the root cause backward, search for the same bug elsewhere, then fix it test-first with a revert check, and land it. Small and normal fixes land by themselves; risky ones (money, login, permissions, data, public API) wait for your yes."
+prompt = "The user typed /jod:fix. Activate the jod-fix skill and follow it exactly and in order, without skipping a phase.\n\nArguments: {{args}}"

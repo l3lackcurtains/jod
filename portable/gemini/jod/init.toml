@@ -1,0 +1,2 @@
+description = "Create or refresh this repo's Jod profile (.claude/jod.md). Scans the stack and existing patterns, shows what it found, asks how you want to work (mode, workflow, safety, rigor, which patterns are canonical), then writes the profile every Jod skill follows. Works for new, growing and established projects."
+prompt = "The user typed /jod:init. Activate the jod-init skill and follow it exactly and in order, without skipping a phase.\n\nArguments: {{args}}"

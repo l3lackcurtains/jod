@@ -9,7 +9,7 @@ An engineering workflow plugin for [Claude Code](https://claude.com/claude-code)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Agent Skills](https://img.shields.io/badge/Agent%20Skills-9-success)
-![Version](https://img.shields.io/badge/version-2.3.0-orange)
+![Version](https://img.shields.io/badge/version-2.4.0-orange)
 
 </div>
 
@@ -204,7 +204,7 @@ See the examples: [an established monorepo](examples/established-monorepo.md) an
 ## Other AI tools
 
 jod is written in the open [Agent Skills](https://agentskills.io) format. `portable/` holds the same skills for tools other than Claude Code:
-- skills are named `jod-task`, `jod-fix`, `jod-hotfix`, `jod-cleanup`, `jod-land`, `jod-ship` and `jod-init` (the commands), plus `jod-engineering` (conventions the commands read, not a command to run);
+- skills are named `jod-task`, `jod-fix`, `jod-hotfix`, `jod-cleanup`, `jod-land`, `jod-ship` and `jod-init` (the skill format doesn't allow `:` in a name), plus `jod-engineering` (conventions the others read, not a command to run);
 - Claude-only syntax is rewritten.
 
 It's generated from `skills/` by `scripts/build-portable.mjs`.
@@ -214,8 +214,9 @@ It's generated from `skills/` by `scripts/build-portable.mjs`.
 | `agents` (default) | `~/.agents/skills` | Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI |
 | `zcode` | `~/.zcode/skills` | ZCode |
 | `claude` | `~/.claude/skills` | Claude Code without the plugin; also OpenCode and Cursor |
-| `cursor` · `copilot` · `gemini` | each tool's own folder | that tool only |
-| `opencode` | `.opencode/skills` + `.opencode/commands` with `--project` (otherwise `~/.config/opencode/…`) | OpenCode; also installs real `/jod-*` commands |
+| `cursor` · `copilot` | each tool's own folder | that tool only |
+| `gemini` | `~/.gemini/skills` + `/jod:*` commands | Gemini CLI |
+| `opencode` | `.opencode/skills` + `/jod:*` commands with `--project` (otherwise `~/.config/opencode/…`) | OpenCode |
 | `all` | `agents` + `zcode` | |
 
 ```bash
@@ -223,23 +224,29 @@ bash install.sh agents zcode        # from a clone; or pipe it from curl as abov
 bash install.sh agents --project    # into the current repo (.agents/skills) instead of your home folder
 ```
 
-Then invoke the skills the way your tool does: `/jod-init` or `/jod-task …`, or ask "use the jod-task skill to …". The project profile stays at `.claude/jod.md` in every tool.
+Then start a workflow:
+
+| Tool | Type |
+|---|---|
+| Claude Code, OpenCode, Gemini CLI | `/jod:task …` (OpenCode and Gemini: install with their own target) |
+| Codex | `$jod-task …`, or pick it from `/skills` |
+| Cursor, Copilot, ZCode, others | the tool's own way to pick the `jod-task` skill, or ask "use the jod-task skill to …" |
+
+Every skill's description mentions its `/jod:…` name, so a tool that passes the text through to the model can still match it. The project profile stays at `.claude/jod.md` in every tool.
 
 ### OpenCode (including Orca's `opencode2` agent)
 
-OpenCode does **not** turn a `SKILL.md` into a slash command: skills are loaded by the model on demand, so `/jod-land` typed as a message (or `jod land`) is just plain text. The model may then improvise a short version of the workflow — or answer without running it at all. Only files in `commands/` are real `/` commands.
-
-The `opencode` target installs both the skills and, from `portable/commands/`, command files whose body *is* the skill, so the whole workflow arrives with the command. **Prefer a project install:** jod follows one profile per repo, and project commands travel with the repo (and its worktrees) instead of living in your home config folder.
+OpenCode does **not** turn a `SKILL.md` into a slash command. The `opencode` target also installs one small plugin, `plugins/jod.js`, which adds the same `/jod:task`, `/jod:land`, … as Claude Code. Each command sends the installed skill's full text, so the whole workflow arrives with it. **Prefer a project install:** jod follows one profile per repo, and the commands then travel with the repo and its worktrees.
 
 ```bash
-bash install.sh --project opencode              # .opencode/skills + .opencode/commands in this repo (recommended)
+bash install.sh --project opencode                  # skills + commands in this repo's .opencode/ (recommended)
 bash install.sh --project opencode --commands-only  # commands only, when the repo already has the skills
-bash install.sh opencode                       # global: ~/.config/opencode/skills + ~/.config/opencode/commands
+bash install.sh opencode                            # global: ~/.config/opencode/
 ```
 
-Windows PowerShell: `-Targets opencode -Project` (add `-CommandsOnly` for commands only).
+Windows PowerShell: `-Targets opencode -Project` (add `-CommandsOnly` for commands only). Restart OpenCode afterwards.
 
-Pick the command from OpenCode's `/` menu (or Orca's command chip) so its template is expanded; typing the name as text bypasses it. Project commands take precedence over global ones, and the installer removes old jod stubs from the project's legacy singular `command/` folder so they cannot shadow the new ones.
+The installer removes the `/jod-task` style command files that jod before 2.4 put in the same place. Old ones in another place (say, global ones after a project install) stay until you run the installer there or delete them.
 
 Install for one family of tools only, because tools that read several folders would see jod twice. Claude Code users should stick to the plugin.
 
@@ -283,6 +290,7 @@ At most `Parallel tasks` lanes build at once (default 2), and test runs in `/jod
 ## Design choices
 
 - **For one to three engineers.** Sign-offs, reviewer assignment, PR templates, RFCs for small changes and coverage targets are left out on purpose.
+- **You can forget the command.** In a repo with a jod profile, a plain request for a code change starts `/jod:task` by itself, and asks before it lands. Turn it off with `Auto task: off` in the profile. In Claude Code a small hook helps it notice; other tools rely on the skill's description.
 - **Process follows risk.** A small change takes one command and no questions. Money, login, permissions and data always get a fresh reviewer and your yes.
 - **Cheap by default.** Builders run only the test they're writing; the full suites run once, when work lands, and a release reuses them. Lanes open only for several tasks at once. Guides load only when a step needs them.
 - **Light on your machine.** No watchers. Every dev server or container jod starts is registered in `~/.jod/proc` and stopped before the report (`Processes: 0 left running`); the next jod command lists anything left. Full suites and builds take a per-repo lock, so only one runs at a time in each project — other projects can run alongside — with test workers capped at half the cores.

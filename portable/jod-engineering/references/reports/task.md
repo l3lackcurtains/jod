@@ -1,4 +1,4 @@
-# `/jod-task <phase>`: a status line
+# `/jod:task <phase>`: a status line
 
 One line per step, prefixed with the lane's slug and the step (`2/4`), with a short table only when something failed or was found. A builder reports only its focused tests and the commit:
 ```
@@ -7,7 +7,7 @@ One line per step, prefixed with the lane's slug and the step (`2/4`), with a sh
 ⚠️ invoice-csv-export 3/3 web · blocked: the table has no toolbar slot (two options below)
 ```
 
-# `/jod-task` done: a feature summary
+# `/jod:task` done: a feature summary
 
 What the user now has, by layer, then the proof:
 ```markdown

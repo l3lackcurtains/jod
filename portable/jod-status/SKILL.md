@@ -1,9 +1,9 @@
 ---
 name: jod-status
-description: "Show every jod lane and what it's waiting for: each task or fix branch with its step, builder and worktree, lanes ready to land, blocked lanes and their questions, overlapping lanes, leftovers (orphan branches, worktrees, plans), processes jod left running and who holds this repo's heavy-run lock. Read-only, except `drop <slug>` (remove a lane) and `stop` (stop leftover processes), each after a yes."
+description: "Show every jod lane and what it's waiting for: each task or fix branch with its step, builder and worktree, lanes ready to land, blocked lanes and their questions, overlapping lanes, leftovers (orphan branches, worktrees, plans), processes jod left running and who holds this repo's heavy-run lock. Read-only, except `drop <slug>` (remove a lane) and `stop` (stop leftover processes), each after a yes. Also when the user types /jod:status."
 ---
 
-# /jod-status
+# /jod:status
 
 Options: from the request (nothing = report only; `drop <slug>` = remove that lane; `stop` = stop leftover processes)
 
@@ -26,13 +26,13 @@ A look at the lanes ([lanes.md](../jod-engineering/references/lanes.md), full br
 
 ## 2. Find what needs attention
 - **Ready to land:** `status: built`.
-- **Blocked:** `status: blocked`, with its question and options (answer it, and the builder resumes: `/jod-task build <slug>`).
+- **Blocked:** `status: blocked`, with its question and options (answer it, and the builder resumes: `/jod:task build <slug>`).
 - **Stalled:** `status: building`, but the builder is gone or exited without reporting, or no commit in a long time. Suggest resuming it with a fresh builder.
-- **Waiting:** `status: planned` (a batch lane waiting for a free slot under `Parallel tasks`; `/jod-land` opens it and lands it in the same run).
+- **Waiting:** `status: planned` (a batch lane waiting for a free slot under `Parallel tasks`; `/jod:land` opens it and lands it in the same run).
 - **Overlaps:** open lanes whose fences overlap: they'll conflict at land.
 - **Orphans:** a `jod/*` branch with no plan, a plan whose branch is gone, a worktree under `.claude/worktrees/` (or an Orca workspace) with no plan, a landed plan still on disk. The gate folder (`.jod/gate/…`) is not an orphan: list it under Machine.
 - **Leftovers on the machine:** processes still running from finished commands; this repo's heavy-run lock with no step for 90 minutes (stale; the next gate clears it).
-- **In place:** uncommitted work in the main checkout (a single task or fix), waiting for `/jod-land` to review and commit it.
+- **In place:** uncommitted work in the main checkout (a single task or fix), waiting for `/jod:land` to review and commit it.
 
 ## 3. `drop <slug>`
 1. Show what goes: the branch, its commits not on `development` (they'll be lost), the worktree and its uncommitted changes, the plan.
@@ -46,4 +46,4 @@ Lead with one line: how many lanes, how many ready to land, how many need the us
 - **Lanes:** a table of lane · kind · status · steps (ticked/total) · commits ahead · builder (live / exited / none) · status comment.
 - **Needs you:** blocked questions, stalled builders, overlaps, orphans, each with the command that resolves it.
 - **Machine:** processes left running (or `0 left running`), this repo's lock (free / held by … since …), and the gate folder if there is one.
-- **Next:** the one command that moves things most: `/jod-land` when lanes are ready, else the blocked question to answer, else `/jod-task build <slug>` for a stalled lane, else `/jod-ship` when `jod.sh` suggests a release.
+- **Next:** the one command that moves things most: `/jod:land` when lanes are ready, else the blocked question to answer, else `/jod:task build <slug>` for a stalled lane, else `/jod:ship` when `jod.sh` suggests a release.

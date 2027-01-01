@@ -26,7 +26,7 @@ skills/<name>/
 ├── assets/       files copied into output, not read as instructions (init's profile template)
 └── evals/        test cases for developing the skill; never shipped to users
 ```
-- **The description is the trigger.** For `engineering` (the only skill Claude loads on its own) it decides when the standards apply: what it does and when to use it come first, within 1024 characters. The commands set `disable-model-invocation`, so their description is just what the `/` menu shows.
+- **The description is the trigger.** For `engineering` (background standards Claude loads on its own) it decides when the standards apply: what it does and when to use it come first, within 1024 characters. The commands set `disable-model-invocation`, so their description is just what the `/` menu shows. The exception is `task`, which Claude may start itself; `hooks/auto-task.sh` reminds it to.
 - **Link guides from where they're needed**, with when to read them, rather than loading everything up front.
 - `node scripts/build-portable.mjs --check` lints all of this (name, description length, SKILL.md size, every relative link) and fails CI on a problem.
 
@@ -52,4 +52,4 @@ Bump `version` in `.claude-plugin/plugin.json`, add a `CHANGELOG.md` entry, then
 ```
 node scripts/build-portable.mjs
 ```
-CI fails if `portable/` is out of date.
+CI fails if `portable/` is out of date. The OpenCode commands come from `scripts/opencode-plugin.js`, copied to `portable/opencode/jod.js`.

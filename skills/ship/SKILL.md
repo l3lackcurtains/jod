@@ -27,7 +27,7 @@ The only way `development` gets into `main`; `/jod:hotfix` is the one other way 
 - Left running by jod: !`cat ~/.jod/proc/* 2>/dev/null || echo "none"`
 
 ## 1. Start
-- **Pending work lands first:** with uncommitted changes, unmerged branches, or commits no land reviewed, follow [land](../land/SKILL.md) to the end (everything scope), then continue here. Don't ask: running ship is the go-ahead. If it ends blocked or red, stop.
+- **Pending work lands first:** with uncommitted changes, unmerged branches, or commits no land reviewed, open [land](../land/SKILL.md) as a file and follow it to the end (everything scope), then continue here. Don't start it as a command (only the user can) and don't ask: running ship is the go-ahead. If it ends blocked or red, stop.
   - Only `.claude/jod.md` changed: ask **'Commit only `.claude/jod.md` as `chore(profile): <what changed>` and continue?'**
 - **In sync:** on `development`, `git pull`. Only ahead of origin: push it and go on. A pull or push that fails twice: stop and quote the error.
 - **`main` has nothing of its own:** `git log --no-merges development..origin/main` must be empty. If not, someone changed `main` directly: stop and say that `/jod:land` brings it in.

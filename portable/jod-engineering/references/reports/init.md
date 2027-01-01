@@ -1,4 +1,4 @@
-# `/jod-init`: a profile summary
+# `/jod:init`: a profile summary
 
 What jod learned, what you decided, and what's left to confirm:
 ```markdown
@@ -7,5 +7,5 @@ What jod learned, what you decided, and what's left to confirm:
 **You chose:** mode `growing` · fast path for small changes · test-first where it pays
 **To confirm:** 2 lines marked `TODO (confirm)` (the staging URL, the queue dashboard)
 **Guards offered:** 3 deny rules, in the snippet below
-**Next:** `/jod-task <your first task>`
+**Next:** `/jod:task <your first task>`
 ```

@@ -1,0 +1,8 @@
+{
+  "description": "Reminds Claude to use /jod:task when a message asks for a code change, in repos with a jod profile",
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/auto-task.sh\"", "timeout": 10 }] }
+    ]
+  }
+}

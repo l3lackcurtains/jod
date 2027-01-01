@@ -1,0 +1,2 @@
+description = "Find and remove what the codebase no longer needs: bad comments, unused code, unused files, dependencies, config and leftovers. Scans read-only, asks what to remove, removes it in behaviour-neutral groups with proof, lands it on development."
+prompt = "The user typed /jod:cleanup. Activate the jod-cleanup skill and follow it exactly and in order, without skipping a phase.\n\nArguments: {{args}}"

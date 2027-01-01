@@ -55,6 +55,6 @@ In place, or in the lane by its builder ([lanes.md](../engineering/references/la
 These focused runs are the only test runs before landing.
 
 ## 6. Land and report
-Set the plan's `status: built`, then land as [task](../task/SKILL.md) §4 says: quick and standard fixes by themselves, risky ones after a yes, none with `no-land`.
+Set the plan's `status: built`, then land as [task](../task/SKILL.md) §4 says: quick and standard fixes by themselves, risky ones after a yes, none with `no-land`. Reached from a task that started on its own: always ask first.
 
 Report as an incident note ([reports/fix.md](../engineering/references/reports/fix.md)): symptom, cause with `path:line`, fix, same bug elsewhere, proof (the regression test red without the fix and green with it, then the land counts), anything that **needs you** outside the code, and land's closing line.

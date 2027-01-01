@@ -5,12 +5,12 @@ description: "Jod's engineering standards plus this repo's profile (.claude/jod.
 
 # Engineering standards (Jod)
 
-These are conventions, not a command. There is no `/jod-engineering` to run, and nothing here asks the user for input. Read this skill and the guides it links, then apply them to the work in hand.
+These are conventions, not a command. There is no `/jod:engineering` to run, and nothing here asks the user for input. Read this skill and the guides it links, then apply them to the work in hand.
 
 ## 1. Load the project profile
 Read `.claude/jod.md` in the repo. It holds everything specific to this project: the layers/surfaces to change in order, the verify commands, branches, the dev-server and database rules, the high-risk areas, the conventions docs and the gotchas. **Where the profile and this plugin disagree, the profile wins.**
 
-No profile? Say so and offer `/jod-init` (it generates one by reading the repo). Until then, use `CLAUDE.md`/`AGENTS.md`/`CONTRIBUTING.md` and the package scripts, and ask before anything risky.
+No profile? Say so and offer `/jod:init` (it generates one by reading the repo). Until then, use `CLAUDE.md`/`AGENTS.md`/`CONTRIBUTING.md` and the package scripts, and ask before anything risky.
 
 ## 2. Stay on the road
 The profile's **Mode** sets how strict this is:
@@ -70,7 +70,7 @@ A change isn't done until **everything that depends on it** has changed too: eve
 A command you ran **in this session, on the code as it is now**, its exit code and the counts (a pass stays valid until a file it covers changes, and gate passes carry over between commands: [verify.md](references/verify.md)). "Should work", "probably", a run from before the last change, or a subagent saying it passed is not evidence: re-run it. Lint passing doesn't prove a typecheck; a typecheck doesn't prove behaviour; unit tests don't prove the e2e.
 
 ## 6. Never, unless the user says so in this conversation
-- Commit, push, merge or deploy outside a jod command's landing, ship or hotfix step (a lane's builder committing on its own branch is the one exception). Work lands on `development`; only `/jod-ship` and `/jod-hotfix` touch `main`. No PRs.
+- Commit, push, merge or deploy outside a jod command's landing, ship or hotfix step (a lane's builder committing on its own branch is the one exception). Work lands on `development`; only `/jod:ship` and `/jod:hotfix` touch `main`. No PRs.
 - Write to a shared or production database, send real emails/posts/payments, or call paid external services.
 - Start dev servers when the profile says the user runs them.
 - Start a watcher, or leave a process you started running after the command ends ([processes.md](references/processes.md)).
@@ -78,4 +78,4 @@ A command you ran **in this session, on the code as it is now**, its exit code a
 - Overwrite a file you haven't read. Use the edit tool for existing files (it keeps line endings), not scripted python/sed edits in the shell; check `git status` shows `M`, not a surprise rewrite.
 - Weaken a test to make it pass: no `.skip`/`.only`, deleted cases, loosened assertions or mocks of the code under test.
 
-Rules with zero exceptions work better as hooks or deny rules than as prose; `/jod-init` offers them.
+Rules with zero exceptions work better as hooks or deny rules than as prose; `/jod:init` offers them.

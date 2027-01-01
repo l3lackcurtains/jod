@@ -1,11 +1,17 @@
 ---
 name: jod-task
-description: "Do a task (feature, improvement, roadmap item) from request to development: plan as much as its risk needs, build it test-first on existing patterns, then land it. Small and normal tasks land by themselves; risky ones (money, login, permissions, data, public API) wait for your yes. Several tasks together are built in parallel, one branch each."
+description: "Do a task (feature, improvement, roadmap item) from request to development: plan as much as its risk needs, build it test-first on existing patterns, then land it. Use when the user asks for a code change in a repo that has .claude/jod.md, even if they did not type the command (then pass 'auto' before the request). Not for questions, explanations, reviews, or a follow-up to work already under way. Typed by the user, small and normal tasks land by themselves and risky ones (money, login, permissions, data, public API) wait for a yes; started on its own, it always asks before landing. Also when the user types /jod:task."
 ---
 
-# /jod-task
+# /jod:task
 
 Arguments: the user's request
+
+**Started on its own** (`auto` comes first, or the user's message didn't contain the command): they asked for the change, not for jod.
+- No `.claude/jod.md`, or it says `Auto task: off`: stop here and do the work the normal way.
+- Say it in the path line: `jod task · quick · in place · asks before landing`. If they say they don't want it, carry on without jod.
+- **Always ask before landing** (§4), whatever the path.
+- Clearly a bug report: read and follow [fix](../jod-fix/SKILL.md) instead (how: §4), with these same rules.
 
 `no-land` = stop once it's built. First word `plan`, `build` or `done`: run only that phase, and don't land. A plan slug (`.claude/plans/<slug>.md`): resume at its first unticked step ([lanes.md](../jod-engineering/references/lanes.md) §6; `kind: fix` builds by [fix](../jod-fix/SKILL.md) §5). A roadmap or issue id: start from its spec. Anything else: the whole text is the task.
 
@@ -27,7 +33,7 @@ Decide before any edits, and say it in one line: `quick · in place · lands by 
 - **Someone else's uncommitted edits in the files you need:** ask before adding to them, or use a lane. Note which files were already changed before you start.
 
 ## 2. Start
-- Read `.claude/jod.md` (missing: offer `/jod-init`) and the `jod-engineering` skill. Check for leftovers: `sh "<folder of the jod-engineering skill>/scripts/jod.sh" proc list`.
+- Read `.claude/jod.md` (missing: offer `/jod:init`) and the `jod-engineering` skill. Check for leftovers: `sh "<folder of the jod-engineering skill>/scripts/jod.sh" proc list`.
 - Be on `development`. From `main`, `git checkout development` carries edits along; if git refuses, ask. It doesn't exist: ask to create it from `main`. Never edit on `main`.
 
 ## 3. Plan, build, done
@@ -38,15 +44,17 @@ Decide before any edits, and say it in one line: `quick · in place · lands by 
 One status line per step: `✅ invoice-csv-export 2/4 · api endpoint · focused 6 passed`. Open each guide when its phase needs it, not up front.
 
 ## 4. Land
-Skip with `no-land`, or when only one phase was asked for: report, and end with `Next: /jod-land <slug>`.
-- **quick and standard:** go straight on with [land](../jod-land/SKILL.md), scope "one change", for what this task built. Don't ask.
-- **risky, or `Landing: always ask`:** show the done report, then ask **'`<title>` is built and touches <risk surface>. Land it on `development` now? yes/no'** and wait. On yes, land it. On no, leave it as built.
-- **Several tasks:** wait for all builders, land the quick and standard lanes, then ask once about the risky ones, by name.
+**How to follow another jod command** (land, fix): open its `SKILL.md` with the file-read tool and do what it says. Don't start it as a skill or command: that is blocked on purpose, because only the user may start it from nothing, and it is no reason to stop or to ask them to type it. Their request, or their yes, is the go-ahead. Run the commands under its Context yourself; `CLAUDE_SKILL_DIR` in it means that file's own folder.
 
-Finish with one report: what the user now has ([reports/task.md](../jod-engineering/references/reports/task.md)), then the land result in a line or two with its counts, then land's closing line. Releasing is the user's call: never run `/jod-ship` from here.
+Skip landing with `no-land`, or when only one phase was asked for: report, and end with `Next: /jod:land <slug>`.
+- **quick and standard, typed by the user:** go straight on with [land](../jod-land/SKILL.md), scope "one change", for what this task built. Don't ask.
+- **risky, `Landing: always ask`, or started on its own:** show the done report, then ask **'`<title>` is built. Land it on `development` now (review, full tests, commit, push)? yes/no'** and wait. Risky: say what it touches. On yes, land it right then, in the same turn. On no, leave it as built.
+- **Several tasks:** wait for all builders, land the lanes that don't need a yes, then ask once about the others, by name.
+
+Finish with one report: what the user now has ([reports/task.md](../jod-engineering/references/reports/task.md)), then the land result in a line or two with its counts, then land's closing line. Releasing is the user's call: never run `/jod:ship` from here.
 
 ## Current state
 - Branch: run `git branch --show-current`
 - Uncommitted: run `git status --short | head -20 || true`
 - Lanes: run `git branch --list 'jod/*' 2>/dev/null || true`
-- Profile: run `test -f .claude/jod.md && echo "found" || echo "MISSING: offer /jod-init"`
+- Profile: run `test -f .claude/jod.md && echo "found" || echo "MISSING: offer /jod:init"`

@@ -1,4 +1,4 @@
-# `/jod-ship`: a release verdict and a runbook
+# `/jod:ship`: a release verdict and a runbook
 
 The verdict and gate first; then the steps a human follows after the merge:
 ```markdown

@@ -6,7 +6,7 @@
 #
 # Targets (default: agents): agents, zcode, claude, cursor, opencode, copilot, gemini, all (= agents + zcode)
 # -Project installs into the current repo instead of your home folder (recommended for opencode).
-# -CommandsOnly installs only the /jod-* OpenCode command files (skills already installed elsewhere).
+# -CommandsOnly installs only the /jod:* commands (opencode, gemini; skills already installed elsewhere).
 param(
   [string[]]$Targets = @('agents'),
   [switch]$Project,
@@ -29,20 +29,13 @@ function Get-SkillDir([string]$target) {
   }
 }
 
-# Only OpenCode has this split: a SKILL.md is loaded by the model on demand, while
-# <config>/commands/*.md are the real slash commands. The singular folder is legacy.
-function Get-CommandDir([string]$target) {
+# Where a tool keeps its own config. Only these two can register /jod:* commands; elsewhere
+# the skill is loaded by name or by its description.
+function Get-ConfigDir([string]$target) {
   $base = if ($Project) { (Get-Location).Path } else { $HOME }
   switch ($target) {
-    'opencode' { if ($Project) { Join-Path $base '.opencode\commands' } else { Join-Path $HOME '.config\opencode\commands' } }
-    default    { $null }
-  }
-}
-
-function Get-LegacyCommandDir([string]$target) {
-  $base = if ($Project) { (Get-Location).Path } else { $HOME }
-  switch ($target) {
-    'opencode' { if ($Project) { Join-Path $base '.opencode\command' } else { Join-Path $HOME '.config\opencode\command' } }
+    'opencode' { if ($Project) { Join-Path $base '.opencode' } else { Join-Path $HOME '.config\opencode' } }
+    'gemini'   { Join-Path $base '.gemini' }
     default    { $null }
   }
 }
@@ -64,12 +57,10 @@ if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'portable'))) {
 
 try {
   $skills = Get-ChildItem $src -Directory -Filter 'jod-*'
-  $commandSrc = Join-Path $src 'commands'
-  $commands = if (Test-Path $commandSrc) { Get-ChildItem $commandSrc -File -Filter 'jod-*.md' } else { @() }
   foreach ($t in $expanded) {
-    $commandDir = Get-CommandDir $t
-    if ($CommandsOnly -and -not $commandDir) {
-      Write-Warning "jod: $t has no /jod-* command files; use the opencode target (or omit -CommandsOnly)"
+    $configDir = Get-ConfigDir $t
+    if ($CommandsOnly -and -not $configDir) {
+      Write-Warning "jod: $t has no /jod:* commands; use the opencode or gemini target (or omit -CommandsOnly)"
       continue
     }
     if (-not $CommandsOnly) {
@@ -82,23 +73,32 @@ try {
       }
       Write-Host "jod: installed $($skills.Count) skills -> $dest"
     }
-    if ($commandDir -and $commands.Count -gt 0) {
+    if ($t -eq 'opencode') {
+      $pluginDir = Join-Path $configDir 'plugins'
+      New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
+      Copy-Item (Join-Path $src 'opencode\jod.js') (Join-Path $pluginDir 'jod.js') -Force
+      # jod before 2.4 installed /jod-task style command files; they would show up twice.
+      foreach ($folder in 'commands', 'command') {
+        $old = Join-Path $configDir $folder
+        if (-not (Test-Path $old)) { continue }
+        foreach ($name in 'cleanup', 'commit', 'engineering', 'fix', 'hotfix', 'init', 'land', 'setup', 'ship', 'task') {
+          $file = Join-Path $old "jod-$name.md"
+          if (Test-Path $file) { Remove-Item $file -Force }
+        }
+        if (-not (Get-ChildItem $old -Force)) { Remove-Item $old -Force }
+      }
+      Write-Host "jod: installed the /jod:* commands -> $(Join-Path $pluginDir 'jod.js') (restart OpenCode)"
+    }
+    if ($t -eq 'gemini') {
+      $commandDir = Join-Path $configDir 'commands'
+      $target = Join-Path $commandDir 'jod'
       New-Item -ItemType Directory -Force -Path $commandDir | Out-Null
-      foreach ($c in $commands) {
-        $target = Join-Path $commandDir $c.Name
-        if (Test-Path $target) { Remove-Item $target -Force }
-        Copy-Item $c.FullName $target
-      }
-      # Old jod command stubs in the legacy singular folder would shadow these.
-      $legacyDir = Get-LegacyCommandDir $t
-      if ($legacyDir -and (Test-Path $legacyDir)) {
-        Get-ChildItem $legacyDir -File -Filter 'jod-*.md' | Remove-Item -Force
-        if (-not (Get-ChildItem $legacyDir -Force)) { Remove-Item $legacyDir -Force }
-      }
-      Write-Host "jod: installed $($commands.Count) commands -> $commandDir"
+      if (Test-Path $target) { Remove-Item $target -Recurse -Force }
+      Copy-Item (Join-Path $src 'gemini\jod') $target -Recurse
+      Write-Host "jod: installed the /jod:* commands -> $target"
     }
   }
-  Write-Host 'jod: next, run /jod-init (or ask your agent to use the jod-init skill) in your repo.'
+  Write-Host 'jod: next, run /jod:init (or ask your agent to use the jod-init skill) in your repo.'
 } finally {
   if ($tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }

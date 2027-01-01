@@ -1,4 +1,4 @@
-# `/jod-cleanup`: a cleanup log
+# `/jod:cleanup`: a cleanup log
 
 What left the codebase, what stayed and why, and the proof nothing changed:
 ```markdown

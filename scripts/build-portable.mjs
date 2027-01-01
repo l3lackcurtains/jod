@@ -8,12 +8,12 @@
 //
 // Changes made for portability:
 //   - folders and `name:` get a `jod-` prefix (generic names like `task` would clash)
-//   - `/jod:<skill>` commands become `/jod-<skill>`; links follow the renamed folders
+//   - links follow the renamed folders; commands stay `/jod:<skill>` in the text, and each
+//     description says so, because a skill's own name may not contain ":" (Agent Skills spec)
 //   - Claude Code-only syntax is rewritten: `$ARGUMENTS`, inline !`cmd` context,
 //     and the `argument-hint` / `user-invocable` frontmatter keys
-//   - commands/ holds real OpenCode slash commands (`/jod-land`), because OpenCode
-//     only registers command/*.md as slash commands; a SKILL.md is loaded by the
-//     model on demand, so typing /jod-land in a chat would otherwise be plain text
+//   - opencode/jod.js and gemini/jod/*.toml register real `/jod:<skill>` commands in the
+//     two tools known to allow that name
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,7 +37,6 @@ function transform(text) {
   })
   // commands and cross-skill links
   for (const s of skills) {
-    t = t.replaceAll(`/jod:${s}`, `/jod-${s}`)
     t = t.replaceAll(`../${s}/`, `../jod-${s}/`)
   }
   // ${CLAUDE_SKILL_DIR} exists only in Claude Code
@@ -154,52 +153,25 @@ for (const s of skills) {
   }
 }
 
-// OpenCode slash commands. OpenCode does not register a SKILL.md as a /command:
-// skills are loaded by the model on demand, so `/jod-land` typed into a chat (or
-// into Orca) is just text. Files in <config>/commands/ are real slash commands, so
-// each jod command gets one whose body IS the skill text — the workflow is delivered
-// with the command instead of a one-line "go use the skill" hint the model can ignore.
-function frontmatterValue(text, key) {
-  const fm = text.match(/^---\n([\s\S]*?)\n---\n/)
-  const m = fm && fm[1].match(new RegExp(`^${key}: (.*)$`, 'm'))
-  if (!m) return ''
-  if (/^".*"$/.test(m[1])) {
-    try { return JSON.parse(m[1]) } catch { /* use the raw value */ }
-  }
-  return m[1]
-}
-
+// Real /jod:<skill> commands. A SKILL.md is loaded by the model on demand, so in these
+// tools a typed /jod:land would otherwise be plain text.
 const commandSkills = skills.filter((s) => s !== 'engineering')
 for (const s of commandSkills) {
-  const text = transform(readFileSync(join(src, s, 'SKILL.md'), 'utf8'))
-  const description = frontmatterValue(text, 'description')
-  const body = text.replace(/^---\n[\s\S]*?\n---\n/, '').trim()
-  const name = `jod-${s}`
-  // OpenCode command templates execute !`shell` blocks and substitute $ARGUMENTS/$1.
-  // The portable skills contain neither, but guard the inlined body all the same.
-  if (body.includes('!`')) problems.push(`${s}/SKILL.md: a command template cannot contain a !\` shell block`)
-  files.set(join(out, 'commands', `${name}.md`), [
-    '---',
-    `description: ${JSON.stringify(description)}`,
-    '---',
-    '',
-    `Run the /${name} workflow now. The complete skill instructions are included below — follow them exactly, in order. Do not improvise a shorter version, skip a phase, or reply without doing the work.`,
-    '',
-    'Arguments: $ARGUMENTS',
-    '',
-    `**Linked files.** The instructions below link to reference and phase files relative to the folder holding \`${name}/SKILL.md\` (for example \`../jod-engineering/references/principles.md\` or \`phases/check.md\`). When a step says to read one, find the installed jod skills in one of these places and resolve the link from there:`,
-    '',
-    '- `.opencode/skills/`, `.agents/skills/` or `.claude/skills/` in this project',
-    '- `~/.config/opencode/skills/`, `~/.claude/skills/` or `~/.agents/skills/` globally',
-    '',
-    `If your tools include a \`skill\` tool, calling \`skill({ name: "${name}" })\` loads the same instructions and resolves those links for you — prefer it. Read \`.claude/jod.md\` (the project profile) whenever the workflow says to.`,
-    '',
-    '---',
-    '',
-    body,
+  const file = join(out, `jod-${s}`, 'SKILL.md')
+  const hint = ` Also when the user types /jod:${s}.`
+  const text = files.get(file).replace(/^description: (.*?)("?)$/m, (_, d, q) => `description: ${d}${hint}${q}`)
+  files.set(file, text)
+  const description = text.match(/^description: (.*)$/m)[1].replace(/^"(.*)"$/, '$1').replace(/\\"/g, '"')
+  if (description.length > 1024) problems.push(`${s}/SKILL.md: description is ${description.length} chars with the command hint (max 1024)`)
+  // OpenCode 1 expands these inside a command template
+  if (/!`|\$(ARGUMENTS|\d)/.test(text)) problems.push(`${s}/SKILL.md: a command template cannot contain a !\` block, $ARGUMENTS or $1`)
+  files.set(join(out, 'gemini', 'jod', `${s}.toml`), [
+    `description = ${JSON.stringify(description.replace(hint, ''))}`,
+    `prompt = ${JSON.stringify(`The user typed /jod:${s}. Activate the jod-${s} skill and follow it exactly and in order, without skipping a phase.\n\nArguments: {{args}}`)}`,
     '',
   ].join('\n'))
 }
+files.set(join(out, 'opencode', 'jod.js'), readFileSync(join(root, 'scripts', 'opencode-plugin.js'), 'utf8').replace(/\r\n/g, '\n'))
 
 // A short orientation file for people browsing portable/ instead of the source skills.
 files.set(join(out, 'README.md'), `# Portable jod skills
@@ -209,7 +181,9 @@ Generated from \`skills/\` by \`node scripts/build-portable.mjs\`. Do not edit t
 - Install into a project (recommended): \`bash install.sh --project opencode\` (or \`install.ps1 -Targets opencode -Project\`) from a jod checkout; other targets are listed in \`install.sh\`.
 - Install globally: \`bash install.sh all\`.
 - Update installed copies: rerun the installer. It replaces each \`jod-*\` skill folder.
-- \`commands/\` holds OpenCode slash commands: the \`opencode\` target also installs these into \`.opencode/commands/\` for a project install (or \`~/.config/opencode/commands/\` globally). Use \`--commands-only\` when the skills are already installed elsewhere.
+- \`opencode/jod.js\` is a small OpenCode plugin that adds the \`/jod:task\`-style commands. The \`opencode\` target installs it into \`.opencode/plugins/\` (or \`~/.config/opencode/plugins/\` globally).
+- \`gemini/jod/\` holds the same commands for Gemini CLI; the \`gemini\` target installs them into \`.gemini/commands/jod/\`.
+- Use \`--commands-only\` when the skills are already installed elsewhere.
 
 See \`jod-engineering/references/branches.md\` for the branch map and which command uses each branch.
 `)

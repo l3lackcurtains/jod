@@ -5,20 +5,20 @@ Work goes to `development`; releases go to `main`. Everything else is short-live
 ## 1. The map
 | Branch or folder | Made by | Holds | Ends |
 |---|---|---|---|
-| `development` | `/jod-init`, after a yes | everything landed, and ship's fixes | never |
+| `development` | `/jod:init`, after a yes | everything landed, and ship's fixes | never |
 | `main` | the repo | release merges, hotfix merges, a rollback revert | never |
 | no branch (in place) | | one task or fix, uncommitted | committed when it lands |
-| `jod/<type>/<slug>` | `/jod-task`, `/jod-fix`, for several tasks together | one commit per step, by its builder | merged and deleted when it lands |
-| `jod/hotfix/<slug>` | `/jod-hotfix`, from `main` | the smallest fix | deleted once in `main` and `development` |
+| `jod/<type>/<slug>` | `/jod:task`, `/jod:fix`, for several tasks together | one commit per step, by its builder | merged and deleted when it lands |
+| `jod/hotfix/<slug>` | `/jod:hotfix`, from `main` | the smallest fix | deleted once in `main` and `development` |
 | `~/.jod/gate/<repo>` (a folder, no branch) | the gate | installed dependencies and builds | kept between runs; `jod.sh remove` deletes it |
 
 | Command | Commits to `development` | Touches `main` |
 |---|---|---|
-| `/jod-task`, `/jod-fix` | only through landing | no |
-| `/jod-land`, `/jod-cleanup` | yes, and pushes it | no |
-| `/jod-ship` | its fixes | merges `development` into it |
-| `/jod-hotfix` | merges `main` back into it | merges the hotfix, after a yes |
-| `/jod-status` | no | no |
+| `/jod:task`, `/jod:fix` | only through landing | no |
+| `/jod:land`, `/jod:cleanup` | yes, and pushes it | no |
+| `/jod:ship` | its fixes | merges `development` into it |
+| `/jod:hotfix` | merges `main` back into it | merges the hotfix, after a yes |
+| `/jod:status` | no | no |
 
 ## 2. Rules
 - **No PRs,** anywhere.

@@ -3,7 +3,7 @@
 # nothing, so they run at the same time; "test-jod.sh <group>" runs one (reuse, folder, procs).
 set -u
 if [ $# -eq 0 ]; then
-  ids=""; for group in reuse folder procs; do bash "$0" "$group" & ids="$ids $!"; done
+  ids=""; for group in reuse folder procs hook; do bash "$0" "$group" & ids="$ids $!"; done
   bad=0; for i in $ids; do wait "$i" || bad=1; done
   [ $bad = 0 ] && echo "all passed"; exit $bad
 fi
@@ -103,6 +103,23 @@ rm -f "$HOME/.jod/proc/$P"
 P=$(j proc add later false true)
 ok "starting is kept"     "$(j proc list)" "starting: $P"
 
+;;
+hook)
+H="$(dirname "$J")/../../../hooks/auto-task.sh"
+h() { printf '%s' "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt\":\"$2\"}" | CLAUDE_PROJECT_DIR="$1" sh "$H"; echo "exit $?"; }
+ok "reminds on a request"  "$(h "$PWD" 'add a logout button')" "start the jod:task skill"
+ok "a path isn't a command" "$(h "$PWD" 'fix src/a.js')" "start the jod:task skill"
+ok "silent on a command"   "$(h "$PWD" '/jod:fix it')" "exit 0"
+[[ "$(h "$PWD" '/jod:fix it')" == "exit 0" ]]; ok "and says nothing" "$?" 0
+mkdir "$T/plain"; [[ "$(h "$T/plain" 'add x')" == "exit 0" ]]; ok "silent without a profile" "$?" 0
+git worktree add -q -b jod/feat/x "$T/lane" development
+[[ "$(h "$T/lane" 'add x')" == "exit 0" ]]; ok "silent in a lane" "$?" 0
+git worktree add -q -b other "$T/other" development
+ok "on in another worktree" "$(h "$T/other" 'add x')" "start the jod:task skill"
+echo '- Auto task: `off`.' >> .claude/jod.md
+[[ "$(h "$PWD" 'add x')" == "exit 0" ]]; ok "silent when off" "$?" 0
+echo '- Auto task: `<on | off>`.' > .claude/jod.md
+ok "template text isn't off" "$(h "$PWD" 'add x')" "start the jod:task skill"
 ;;
 esac
 exit $bad

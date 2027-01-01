@@ -1,0 +1,2 @@
+description = "Review, test, commit and merge finished work into development, then push. Small and normal tasks land themselves; run this for everything else: risky work, your own edits, other branches, or a whole batch. Runs the full suites once in a separate folder, deletes merged branches, and says when there is enough to ship. Never commits to main."
+prompt = "The user typed /jod:land. Activate the jod-land skill and follow it exactly and in order, without skipping a phase.\n\nArguments: {{args}}"

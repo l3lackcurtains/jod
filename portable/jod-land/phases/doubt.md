@@ -1,6 +1,6 @@
 # Doubt a risky step
 
-Part of `/jod-land`'s review: on top of reviewing the whole lane, each risky step's decision gets one pointed question: is it wrong?
+Part of `/jod:land`'s review: on top of reviewing the whole lane, each risky step's decision gets one pointed question: is it wrong?
 
 A step gets one doubt pass, after its tests pass, when it:
 - touches a HIGH file (the profile's High-risk areas, or the list in [engineering/review.md](../../jod-engineering/references/review.md) §1);

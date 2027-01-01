@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0
+- **Forgot to type `/jod:task`? It starts anyway.** In a repo with a jod profile, a plain request for a code change ("add a logout button") starts the task workflow and says so in one line. A clear bug report follows the `/jod:fix` steps. Questions, reviews and follow-ups are answered as usual.
+  - **It asks before landing.** You typed a request, not a command, so nothing is committed or pushed without your yes. A typed `/jod:task` still lands small and normal work by itself.
+  - **How:** Claude may now start `task` itself, and a small hook (Claude Code only) reminds it on each message. Claude still decides, so it can miss one; type the command when it matters. Land, ship, hotfix and cleanup still start only when you type them.
+  - **Turn it off** with `Auto task: off` in `.claude/jod.md`, or say "no jod" for one request.
+- **Fixed: landing could stop after your "yes".** Claude sometimes tried to start `/jod:land` as a command, which only you can do, and gave up. Task, fix, ship, hotfix and cleanup now open land's steps and follow them.
+- **The same command names in OpenCode and Gemini CLI:** `/jod:task` instead of `/jod-task`. OpenCode gets them from one small plugin file, Gemini CLI from its own command files. Codex, Cursor and other tools still list the skills as `jod-task`, because the skill format doesn't allow a colon.
+- **After updating:** in Claude Code, nothing to do; it is on by default, and `/jod:init refresh` adds the `Auto task` line. For OpenCode and Gemini CLI, rerun the installer; it removes the old `/jod-task` command files from that location.
+
 ## 2.3.0
 Small work now takes one command, and the guides are shorter.
 - **Tasks and fixes land themselves, by risk.** `/jod:task` and `/jod:fix` pick one of three paths:

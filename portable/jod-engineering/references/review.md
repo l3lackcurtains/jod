@@ -1,6 +1,6 @@
 # How we review
 
-The goal is to find real bugs, not to produce comments. `/jod-land` reviews each change against its plan; `/jod-ship` looks only for what shows when changes are combined (§4), and only when the release needs it.
+The goal is to find real bugs, not to produce comments. `/jod:land` reviews each change against its plan; `/jod:ship` looks only for what shows when changes are combined (§4), and only when the release needs it.
 
 ## 1. Triage by risk
 List the changed files and mark them **HIGH** when they touch:
@@ -44,7 +44,7 @@ Read HIGH files line by line as an attacker would, as a second instance or a con
 
 ## 4. Against the plan, and across commits
 - **Check against the plan** (`.claude/plans/<slug>.md`, if there is one): is every item done, and every listed edge case tested? A plan with steps left unticked means the task isn't finished: say so, and review what's there. Do it yourself, or as part of the independent pass in §2; never as a second subagent.
-- **Across the whole release (`/jod-ship`):**
+- **Across the whole release (`/jod:ship`):**
   - interactions between commits
   - leftovers (debug code, TODOs, stray files)
   - half-finished work
