@@ -1,7 +1,7 @@
 ---
 name: task
-description: "Do a task (feature, improvement, roadmap item): plan it with engineering principles and existing patterns, then build it test-first — in place on `development` for a single task, on its own branch (a lane) only when several tasks arrive together. Testing, review and merging happen in /jod:land. Run all phases, or one sub-command on its own."
-argument-hint: "[plan|build|done] <task description, roadmap id, notes or plan slug>"
+description: "Do a task (feature, improvement, roadmap item) from request to development: plan as much as its risk needs, build it test-first on existing patterns, then land it. Small and normal tasks land by themselves; risky ones (money, login, permissions, data, public API) wait for your yes. Several tasks together are built in parallel, one branch each."
+argument-hint: "[plan|build|done] <task, roadmap id, notes or plan slug> [no-land]"
 disable-model-invocation: true
 ---
 
@@ -9,64 +9,46 @@ disable-model-invocation: true
 
 Arguments: `$ARGUMENTS`
 
-`/jod:task` plans and builds. It doesn't run the test suites, review, live-check or merge: `/jod:land` does all of that, once, for every finished task. A builder runs only the test it is writing. **The work mode is decided before any edits:** one task works in place; a batch of tasks gets a branch each. The full branch map, with who commits where, is in [branches.md](../engineering/references/branches.md).
+`no-land` = stop once it's built. First word `plan`, `build` or `done`: run only that phase, and don't land. A plan slug (`.claude/plans/<slug>.md`): resume at its first unticked step ([lanes.md](../engineering/references/lanes.md) §6; `kind: fix` builds by [fix](../fix/SKILL.md) §5). A roadmap or issue id: start from its spec. Anything else: the whole text is the task.
 
-## Pick the mode
-- **First word is a sub-command** (`plan`, `build`, `done`): run **only that phase**, using the rest as input and the conversation for context.
-- **Anything else:** the whole text is the task; run every phase in order.
-- **A roadmap or issue id:** its spec (from the docs or the `gh issue` the profile points to) is the starting point.
-- **A plan slug** (`.claude/plans/<slug>.md` exists): resume that work from the first unticked step, with a fresh builder if it has a lane ([lanes.md](../engineering/references/lanes.md) §8). A plan with `kind: fix` builds by [fix](../fix/SKILL.md) §5; a plan with no `worktree:` yet (it waited for a slot) opens its lane first; a plan with no `branch` resumes in place.
+## 1. Pick the path
+Decide before any edits, and say it in one line: `quick · in place · lands by itself`.
 
-| Sub-command | Phase file | What it does |
-|---|---|---|
-| `plan` | [phases/plan.md](phases/plan.md) | Explore, study patterns, split the work into steps, check overlap with other lanes, get the plan's OK when the profile requires it, then run all steps |
-| `build` | [phases/build.md](phases/build.md) | In the lane or in place: each step test-first, on every layer, following patterns and principles; in a lane, committed on the lane branch |
-| `done` | [phases/done.md](phases/done.md) | Coverage re-check, lessons, report; hands over to `/jod:land` |
+| Path | When | Plan | Review | Landing |
+|---|---|---|---|---|
+| **quick** | about 3 files, one layer (docs don't count), nothing the user must decide | 3 lines: what, files, check | own checks | by itself |
+| **standard** | everything else | full plan, saved; waits for OK when the profile says so | fresh reviewer | by itself |
+| **risky** | touches a **risk surface**: schema or migration, public contract, permissions or tenant scoping, money or stock math, auth or secrets, deleting data, or the profile's High-risk list | full plan, always waits for OK | fresh reviewer, and each risky decision questioned | waits for your yes |
 
-## Decide the work mode, up front
-Decide from the request, before any exploration or edits. Say the decision in one line.
+- **Move up** the moment it grows: a 4th file, a second layer, a risk surface. Say so, and write the plan that path needs. Never move down. Unsure: take the higher one.
+- The profile's `Landing: always ask` makes every path wait before landing.
 
-- **One task:** work **in place on the `development` branch** in the main checkout (your primary working folder — **not** the `main` branch). No lane branch, no worktree, no builder agent, no commits: leave the finished change uncommitted for `/jod:land` to review, test, commit and push. A single task never opens a lane just because it is large or risky.
-- **Several tasks given at the same time:** one **lane** per task ([lanes.md](../engineering/references/lanes.md) §2: `jod/<type>/<slug>` branch + own worktree + one builder each), up to the profile's `Parallel tasks`. Each builder commits its steps on its lane branch. `/jod:land` waits for the batch and merges every lane into `development`.
-- **Resuming** a plan with a `jod/*` branch keeps its lane; a plan with no branch resumes in place.
+**Where:**
+- **One task:** in place on `development`, in the main checkout (the user's working folder), however large. No branch, no commits until it lands.
+- **Several tasks in one request:** one lane each (branch `jod/<type>/<slug>`, own worktree, own builder), up to `Parallel tasks` ([lanes.md](../engineering/references/lanes.md)).
+- **Someone else's uncommitted edits in the files you need:** ask before adding to them, or use a lane. Note which files were already changed before you start.
 
-Then size each task for **plan depth**, not for branches:
+## 2. Start
+- Read `.claude/jod.md` (missing: offer `/jod:init`) and the `engineering` skill. Check for leftovers: `sh "${CLAUDE_SKILL_DIR}/../engineering/scripts/jod.sh" proc list`.
+- Be on `development`. From `main`, `git checkout development` carries edits along; if git refuses, ask. It doesn't exist: ask to create it from `main`. Never edit on `main`.
 
-| Size | When | Plan |
-|---|---|---|
-| **quick** | about 3 files or fewer, one code layer (docs it touches don't count), no risk surface (below), nothing the user must decide | 3-line plan (what, files, check), no question, no plan file, no impact table. |
-| **standard** | everything else | full plan: impact map, steps, engineering decisions, saved plan file. |
+## 3. Plan, build, done
+1. [phases/plan.md](phases/plan.md): explore, copy existing patterns, split into steps, get the OK when the path needs it.
+2. [phases/build.md](phases/build.md): every step back to back, test first, running only the test being written. Stop only for the drift alarm (`engineering` §2), a real decision, or two failed rounds on one problem; then write a handoff into the plan and resume with a fresh builder, not a third try.
+3. [phases/done.md](phases/done.md): coverage, and the plan marked built.
 
-**Risk surface means standard, always:** a schema or migration, a public contract, permissions or tenant scoping, money or stock math, auth or secrets, deleting data. **Escalate** the moment a quick task grows (a 4th file, a second layer, a risk surface appears): say so and write the standard plan. Unsure? Pick standard.
+One status line per step: `✅ invoice-csv-export 2/4 · api endpoint · focused 6 passed`. Open each guide when its phase needs it, not up front.
 
-**In place needs room:** with someone else's uncommitted work in the checkout, ask before adding this task's edits, or put the task in a lane.
+## 4. Land
+Skip with `no-land`, or when only one phase was asked for: report, and end with `Next: /jod:land <slug>`.
+- **quick and standard:** go straight on with [land](../land/SKILL.md), scope "one change", for what this task built. Don't ask.
+- **risky, or `Landing: always ask`:** show the done report, then ask **'`<title>` is built and touches <risk surface>. Land it on `development` now? yes/no'** and wait. On yes, land it. On no, leave it as built.
+- **Several tasks:** wait for all builders, land the quick and standard lanes, then ask once about the risky ones, by name.
 
-## Rules for the full loop
-1. **Before starting,** read `.claude/jod.md` (the project profile; missing → offer `/jod:init`) and the `engineering` skill (stay on the road, stop-and-ask, evidence), and sweep leftover processes ([processes.md](../engineering/references/processes.md) §3). **For in-place work, be on `development`:** check `git branch --show-current`; on `main` or another branch, move uncommitted work by running `git checkout development` (your edits come along; if git refuses, ask) (if `development` doesn't exist, ask to create it from `main` and push it first). Never edit a task on `main`.
-   - Each phase opens the guide it needs when it reaches it: [patterns.md](../engineering/references/patterns.md) and [principles.md](../engineering/references/principles.md) in plan and build, [lanes.md](../engineering/references/lanes.md) and the runner guide when opening the lane. Don't load them all up front.
-2. **The runner** comes from the profile's `Runner` (`orca`, `subagents` or `inline`); without one, use `orca` when `ORCA_CLI_COMMAND` is set or `orca` is on the PATH, else `subagents` when you can start subagents, else `inline`. It decides who builds and how the lane is made: [runner-orca.md](../engineering/references/runner-orca.md), [runner-local.md](../engineering/references/runner-local.md).
-3. **Wait for the plan's OK** when [plan.md](phases/plan.md) says to (it follows the profile's "Plan approval"); don't open a lane or start building before it.
-4. **Work in the mode decided above.**
-   - **One task:** work in place on `development` in the main checkout — no lane branch, worktree or builder, and no commits. Leave the finished change uncommitted for `/jod:land`. All steps run back to back, without pausing for "next".
-   - **A batch:** open one lane per task and start a builder for each ([lanes.md](../engineering/references/lanes.md) §4–§5), up to the profile's `Parallel tasks`. With an Orca or subagent builder, the main session stays free. Each builder commits its steps back to back on its lane branch, without pausing for "next".
-   - **Restart instead of grinding.** After 2 failed rounds on one problem, the builder writes a handoff into the plan and stops; resume with a fresh builder (`/jod:task build <slug>`), not a third attempt in a polluted context.
-   - The drift alarm (`engineering` §2) can stop any step; the build checkpoint checks it.
-5. **The task ends at `done`.** Testing beyond the builder's own tests, review, live checks, merging, pushing and releases are `/jod:land`'s and `/jod:ship`'s jobs: don't do them here, and don't plan for them.
-6. **Post one status line per step**, e.g. `✅ invoice-csv-export 2/4 · api endpoint · a1b2c3d · focused 6 passed`. End with the done report ([report.md](../engineering/references/report.md)).
-
-Copy this checklist and keep it updated:
-```
-Plan: approved / no wait needed · Work: in place on development (one task) | jod/<type>/<slug> (batch)
-- [ ] 1. <step goal>: build (focused test red → green) · commit
-- [ ] 2. <step goal>: build (focused test red → green) · commit
-- [ ] … (as many as the plan has)
-- [ ] done: coverage · lessons · report → /jod:land
-Failed rounds on the current step: 0 (at 2: hand off and restart)
-```
+Finish with one report: what the user now has ([reports/task.md](../engineering/references/reports/task.md)), then the land result in a line or two with its counts, then land's closing line. Releasing is the user's call: never run `/jod:ship` from here.
 
 ## Current state
 - Branch: !`git branch --show-current`
 - Uncommitted: !`git status --short | head -20 || true`
 - Lanes: !`git branch --list 'jod/*' 2>/dev/null || true`
 - Profile: !`test -f .claude/jod.md && echo "found" || echo "MISSING: offer /jod:init"`
-- Left running by jod: !`cat ~/.jod/processes.json 2>/dev/null || echo "none"`

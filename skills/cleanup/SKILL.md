@@ -57,7 +57,7 @@ Once the removals are in, run [land](../land/SKILL.md) yourself, right away: rea
 Change behaviour, rename or restructure, delete data or run migrations, touch Hands-off or generated paths by hand, or remove anything that is only "probably" unused.
 
 ## Report
-One report, after the land: a cleanup log ([report.md](../engineering/references/report.md) → `/jod:cleanup`), then the land log ([report.md](../engineering/references/report.md) → `/jod:land`):
+One report, after the land: a cleanup log ([reports/cleanup.md](../engineering/references/reports/cleanup.md)), then the land log ([reports/land.md](../engineering/references/reports/land.md)):
 - **Heading:** what was cleaned and the net lines removed; behaviour unchanged.
 - **Table:** kind → removed → kept (needs you, or in use and why).
 - **Proof:** baseline vs after counts, typecheck and builds.

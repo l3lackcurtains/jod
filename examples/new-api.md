@@ -6,6 +6,7 @@
 - Mode: `new`. 3 weeks old, 40 commits; most conventions not decided yet.
 - Plan approval: `multi-step work only`.
 - Tests: `test-first where it pays`.
+- Landing: `auto`: risky work waits for a yes.
 
 ## Stack
 - Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, uv.

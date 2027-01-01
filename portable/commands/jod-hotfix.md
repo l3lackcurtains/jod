@@ -21,7 +21,7 @@ Bug report: the user's description
 
 **Asks:** one short question that names the decision, the options and your recommendation, then stop and wait. Silence is not a yes. Use the prompts below verbatim where given.
 
-**Git:** basic commands only ([branches.md](../jod-engineering/references/branches.md) §5). **Never** open a PR, force-push, commit on `main` directly, or merge anything but the hotfix branch into `main`.
+**Git:** basic commands only ([branches.md](../jod-engineering/references/branches.md) §3). **`jod.sh`** is `sh "<folder of the jod-engineering skill>/scripts/jod.sh"`. **Never** open a PR, force-push, commit on `main` directly, or merge anything but the hotfix branch into `main`.
 
 The one path into `main` besides `/jod-ship`. It ships a fix **without** the commits waiting on `development`, so it is only for something already wrong in production. Branch names and how production runs come from `.claude/jod.md`.
 
@@ -31,10 +31,10 @@ The one path into `main` besides `/jod-ship`. It ships a fix **without** the com
 - Branch: run `git branch --show-current`
 - Status: run `git status --short || true`
 - Waiting on development: run `git log --oneline main..development 2>/dev/null | wc -l`
-- Left running by jod: run `cat ~/.jod/processes.json 2>/dev/null || echo "none"`
+- Left running by jod: run `cat ~/.jod/proc/* 2>/dev/null || echo "none"`
 
 ## 1. Start
-- Read `.claude/jod.md` (missing → offer `/jod-init`) and sweep leftover processes ([processes.md](../jod-engineering/references/processes.md) §3).
+- Read `.claude/jod.md` (missing → offer `/jod-init`) and check for leftovers (`jod.sh proc list`).
 - **A clean tree.** With uncommitted changes, run [land](../jod-land/SKILL.md) yourself first (skip its final 'what next?' question), then continue. Never carry work onto `main`; if land ends blocked, stop.
 - `git checkout main`, `git pull`, then `git status`: `main` must be level with `origin/main`. Note its commit (`git log -1 --format=%H`): this is what production runs.
 - `git checkout -b jod/hotfix/<slug>`. One hotfix at a time; if a `jod/hotfix/*` branch already exists, ask **'`<branch>` is an unfinished hotfix: continue it or drop it?'** and wait.
@@ -56,7 +56,7 @@ As [fix](../jod-fix/SKILL.md) does: find the cause backward from the symptom (ci
 All of this runs on the hotfix branch, which is `main` plus the fix, so what you test is exactly what ships.
 1. **Review** `git diff main...jod/hotfix/<slug>` with [review.md](../jod-engineering/references/review.md) by a fresh reviewer, never the session that wrote the fix (a background subagent or Orca worker, else yourself once more with the doubt pass). Real findings are fixed with a test; the rest are skipped with a reason.
 2. **Deploy audit** of the same diff, with [ship](../jod-ship/SKILL.md) §2's list: env vars, dependencies, data, users and clients, infrastructure, outside code, and the rollback. Any item that isn't a no-op blocks the hotfix.
-3. **Gate and production check** in the gate folder ([verify.md](../jod-engineering/references/verify.md) "The gate folder", "Full gate", "Production check"), with the hotfix branch's tip in it and the heavy-run lock held: typecheck everything, all suites with exact counts, production builds, then start the built output (no Docker) and smoke-test the fixed path and one unrelated path. Reuse nothing from the gate record: this code is `main`'s, not `development`'s.
+3. **Gate and production check** ([verify.md](../jod-engineering/references/verify.md)) on `jod/hotfix/<slug>`: typecheck, all suites and builds with `jod.sh run --fresh` (nothing reused), then start the built output and smoke-test the fixed path and one unrelated path.
 
 **Verdict:** a table of each check → pass/fail, then **HOTFIX** or **BLOCK**. Never push red. A production check that couldn't run is a BLOCK, except the container image and what the profile lists under "Not checked locally" (report those); the user may accept the risk in chat ('accept the risk: <what wasn't verified>'), and you record it.
 
@@ -92,7 +92,7 @@ git merge main
 Not part of the run; the report states it. On `main`: `git revert -m 1 <hotfix merge hash>`, then push, then merge `main` into `development` as in §6. Never reset or force-push `main`.
 
 ## Report
-Report as a hotfix note ([report.md](../jod-engineering/references/report.md) → `/jod-hotfix`):
+Report as a hotfix note ([reports/hotfix.md](../jod-engineering/references/reports/hotfix.md)):
 - **Heading:** hotfixed, with the merge `hash` on `main`.
 - **Symptom, cause (`path:line`), fix.**
 - **Proof:** the failing-first test, the review, the deploy audit, the gate table with counts, the production check.

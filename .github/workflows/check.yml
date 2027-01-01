@@ -10,9 +10,12 @@ jobs:
           node-version: 20
       - name: portable/ matches skills/
         run: node scripts/build-portable.mjs --check
+      - name: jod.sh works
+        run: bash scripts/test-jod.sh
       - name: installer works
         run: |
           export HOME=$(mktemp -d)
           bash install.sh all
           test -f "$HOME/.agents/skills/jod-task/SKILL.md"
           test -f "$HOME/.zcode/skills/jod-engineering/references/principles.md"
+          test -f "$HOME/.agents/skills/jod-engineering/scripts/jod.sh"

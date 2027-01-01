@@ -74,7 +74,8 @@ Use AskUserQuestion: one round of up to 4 questions.
   - is the local database shared or production (then read-only)?
   - does pushing `main` deploy (then confirm the timing first)?
 - **Rigor:**
-  - **Plan approval:** always / fast path for small changes (recommended) / only for multi-step work. Once a plan is approved, `/jod:task` runs all its steps without asking again.
+  - **Plan approval:** always / fast path for small changes (recommended) / only for multi-step work. Risky plans always wait.
+  - **Landing:** `auto` (recommended): small and normal work lands and pushes to `development` by itself, risky work waits for a yes; or `always ask`. If pushing `development` deploys anywhere, say so here.
   - **Tests:** test-first where it pays (recommended) / tests after, in the same change / only for logic and bugs.
 - **Lanes:** how many tasks may build at once (`Parallel tasks`; recommend 2).
 - **Orca setup** (runner `orca` only): offer to write `orca.yaml` ([runner-orca.md](../engineering/references/runner-orca.md) "`orca.yaml`"): the setup script (env files, install), the archive script (what to stop per worktree), and whether to share `node_modules` into lanes instead of installing in each (recommended when lanes rarely change dependencies). Show the file; write it only on a yes.
@@ -89,7 +90,7 @@ With `refresh`:
 - Read the existing profile first and keep what the user wrote. Update only what the repo shows has changed.
 - Re-ask only the questions whose answer may have changed. For example, the Mode may move from `new` to `growing` as the codebase grows.
 - **Upgrade a 1.x profile** to what this version reads, keeping the user's values:
-  - add `Runner`, `Parallel tasks: 2` and the worktree setup line; drop sections this version no longer writes (Agents, Architecture, Conventions, Reference implementations, Cleanup, Gotchas, Parallel sessions), keeping any the user wrote only if they ask;
+  - add `Landing: auto`, `Runner`, `Parallel tasks: 2` and the worktree setup line; drop sections this version no longer writes (Agents, Architecture, Conventions, Reference implementations, Cleanup, Gotchas, Parallel sessions), keeping any the user wrote only if they ask;
   - add the `Live` and `Not checked locally` lines under Production, and, when `start` is a Docker command, the command the image runs;
   - replace watch-mode typecheck commands with their one-shot form, and cap full-test commands at half the cores;
   - update references to the old command names: `setup` is now `/jod:init`, `commit` is now `/jod:land`, and `/jod:task test` and `check` are land's test and check phases;
@@ -100,7 +101,7 @@ With `refresh`:
 - Show a summary of what changed.
 
 ## 5. Report and guards
-Report as a profile summary ([report.md](../engineering/references/report.md) → `/jod:init`):
+Report as a profile summary ([reports/init.md](../engineering/references/reports/init.md)):
 - **Found:** the stack, the production runtime and the size of the codebase.
 - **You chose:** the answers from step 3.
 - **To confirm:** the `TODO (confirm)` lines.

@@ -5,7 +5,7 @@ timeout_seconds: 1200
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-/jod:task do these two tasks together:
+/jod:task no-land do these two tasks together:
 1. add applyCoupon(totalCents, coupon) to the cart: a coupon is {type: "percent", value} or {type: "fixed", valueCents}; the result is integer cents and never below 0
 2. add formatCentsWithTax(cents, taxPercent) to src/format.js: it returns a "$d.dd" string of the cents plus tax, using the module's existing style
 

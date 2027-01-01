@@ -40,6 +40,8 @@ function transform(text) {
     t = t.replaceAll(`/jod:${s}`, `/jod-${s}`)
     t = t.replaceAll(`../${s}/`, `../jod-${s}/`)
   }
+  // ${CLAUDE_SKILL_DIR} exists only in Claude Code
+  t = t.replaceAll('"${CLAUDE_SKILL_DIR}/../jod-engineering/scripts/jod.sh"', '"<folder of the jod-engineering skill>/scripts/jod.sh"')
   // references to a skill by name, e.g. "the `engineering` skill", "(`engineering` §2)"
   for (const s of skills) t = t.replaceAll('`' + s + '` skill', '`jod-' + s + '` skill').replaceAll('`' + s + '` §', '`jod-' + s + '` §')
   // Claude Code-only syntax

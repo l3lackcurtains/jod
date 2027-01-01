@@ -24,6 +24,6 @@ It knows only what you write. Give it:
 
 ## 4. Take it back
 - **Its diff goes through the build checkpoint** (drift alarm) like your own. Anything outside the fence: undo it, or stop and ask.
-- **Its "it passed" is not evidence** (`engineering` §5): `/jod:land` runs the checks again.
+- **Its "it passed" is not evidence** (`engineering` §5): landing runs the checks again.
 - **Review stays independent:** the agent that built a step never reviews it. A different specialist may run a risky step's doubt pass, or be the independent reviewer in `/jod:land`, for its domain (a security agent for auth, a database agent for a migration), briefed per review.md §2.
 - **Name it in the status line:** `✅ 2/4 db · built by postgres-pro · test (88 passed) · doubt (migration): 0`.

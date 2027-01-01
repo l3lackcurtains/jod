@@ -22,6 +22,7 @@ skills/<name>/
 ├── SKILL.md      the entry point: frontmatter (name = folder, description = when to use it) and the workflow, under 500 lines
 ├── references/   guides read only when a step needs them (engineering's principles, review, verify…)
 ├── phases/       task only: one file per phase, read when that phase runs
+├── scripts/      engineering only: jod.sh, the fixed steps every command shares; run, not read
 ├── assets/       files copied into output, not read as instructions (init's profile template)
 └── evals/        test cases for developing the skill; never shipped to users
 ```
@@ -30,7 +31,7 @@ skills/<name>/
 - `node scripts/build-portable.mjs --check` lints all of this (name, description length, SKILL.md size, every relative link) and fails CI on a problem.
 
 ## Developing a change
-1. **Edit `skills/`**, then run `node scripts/build-portable.mjs` (lint + rebuild `portable/`).
+1. **Edit `skills/`**, then run `node scripts/build-portable.mjs` (lint + rebuild `portable/`). Changed `jod.sh`: also `bash scripts/test-jod.sh`.
 2. **Run the evals** for the skills you touched. Each case in `skills/<name>/evals/<case>/` has a prompt, a fixture repo (`files/`, scaffolded as a git repo on `development` by `place-files.sh`) and one grader per checked behaviour. Either:
    - from `skills/<name>/`: `claude plugin eval . --scaffold --allow-tools Write,Edit,Bash` (runs each case with and without the skill; billed model runs), or
    - ask Claude to "use skill-creator to run jod's <name> evals", which also opens a side-by-side viewer for your review.

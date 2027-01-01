@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.3.0
+Small work now takes one command, and the guides are shorter.
+- **Tasks and fixes land themselves, by risk.** `/jod:task` and `/jod:fix` pick one of three paths:
+  - **quick** (about 3 files, one layer): built, checked, tested and pushed to `development` without a question;
+  - **standard:** a plan, a fresh reviewer, then the same;
+  - **risky** (money, login, permissions, data, migrations, public API): always waits for your OK on the plan and again before landing.
+
+  A task that grows moves up a path. Only that task's files land; your other edits and branches stay as they are.
+  **To keep the old behaviour,** set `Landing: always ask` in the profile, or add `no-land` to a command. Do this if pushing `development` deploys somewhere.
+- **One script for the fixed steps.** `jod.sh` (plain `sh`, no dependencies) handles the separate build folder, reusing passed checks, the lock, and stopping processes. Those were long written instructions before. It has its own tests, run in CI.
+- **The build folder moved** to `~/.jod/gate/<repo>`, where the system doesn't clean it up. Building the same commit twice is skipped too, so a ship right after a land starts sooner. A `jod-gate-<repo>` folder left in your temp folder by 2.2 can go: `git worktree remove --force <path>`.
+- **Shorter guides.** Each report example is its own small file, and each command reads only what its step needs.
+- **A nudge to release.** When 3 changes or a day's work are waiting, the land report ends with one line suggesting `/jod:ship`. It never starts one.
+- **After updating:** run `/jod:init refresh` in each repo to add the `Landing` line.
+
 ## 2.2.0
 Shipping took too long and sent people round the fix → land → ship loop. Now it is one run.
 - **Findings are fixed inside `/jod:ship`.** Each fix gets a test and a review of its own diff, and only the checks it affects run again, for up to two rounds. Ship stops only for a product decision, a new dependency, a one-way data change, unfinished feature work, or something still red. Before, anything over 20 lines or near auth, money or data blocked the release.

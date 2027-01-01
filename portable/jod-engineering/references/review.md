@@ -1,10 +1,6 @@
 # How we review
 
-One procedure: `/jod-land` runs it on every change (from `/jod-task` or `/jod-fix`), `/jod-ship` across commits. The goal is to find real bugs, not to produce comments. A reviewer asked to find problems will always find *something*, so calibrate.
-
-## 0. What was already looked at
-- `/jod-land`: review each lane on its own (`development...<branch>`) against its plan, by a reviewer that didn't build it. Risky steps add a doubt pass on their decision ([land/phases/doubt.md](../../jod-land/phases/doubt.md)). The builder ran only its focused tests, so nothing beyond them has been checked yet.
-- `/jod-ship`: don't re-review commits one by one; look only for cross-commit issues (step 4), and only when the release needs it ([ship](../../jod-ship/SKILL.md) §2). Fixes made during ship are reviewed on their own diff.
+The goal is to find real bugs, not to produce comments. `/jod-land` reviews each change against its plan; `/jod-ship` looks only for what shows when changes are combined (§4), and only when the release needs it.
 
 ## 1. Triage by risk
 List the changed files and mark them **HIGH** when they touch:
@@ -14,8 +10,13 @@ List the changed files and mark them **HIGH** when they touch:
 Read HIGH files line by line as an attacker would, as a second instance or a concurrent user, and as a retried request or job. If the diff **removes** a guard, a validation, a tenant filter, a transaction, an audit call or a limit check, run `git log -S '<removed code>'` to see why it was there, and justify the removal or put it back.
 
 ## 2. Independent review
-- **Scale it by risk.** Run one independent pass (the `code-review` skill, or a fresh subagent given the diff, the plan file if there is one, and these standards) when the diff has a HIGH file or more than ~200 changed lines. Otherwise our own checks (§3–§4) are enough. Its scope is correctness, security, data integrity, missed surfaces and gaps against the plan; style is out of scope.
-- **Pick the reviewer by risk:** for a HIGH file in one domain, a specialist agent for it (security for auth, database for a migration) when one is available ([agents.md](agents.md)); never the agent that built the change.
+- **Scale it by the change's path** ([task](../../jod-task/SKILL.md) §1). Work with no plan: size it the same way from its diff.
+  - **quick:** your own checks (§3) on the diff, reading it cold. More than ~200 changed lines or a HIGH file is never quick.
+  - **standard:** one fresh reviewer that didn't build it, then your own checks.
+  - **risky:** the same, plus one pointed question per risky decision ([doubt.md](../../jod-land/phases/doubt.md)).
+
+  Its scope is correctness, security, data integrity, missed surfaces and gaps against the plan; style is out of scope.
+- **Who:** a specialist for a HIGH file in its domain when there is one ([agents.md](agents.md)), otherwise any fresh agent. Without agents, you, reading it as an attacker.
 - **Don't brief it with your conclusions.** Give it the diff, the plan and these standards, not your reasoning or "this should be fine": a reviewer told what to believe tends to confirm it. Ask it to find what's wrong, not to summarise.
 - **Keep only findings you'd bet on (confidence ≥80).** Before fixing one, confirm it in the code. Zero findings is a valid result.
 - **Introduced or pre-existing?** Check with `git diff`/`git blame` whether this change caused the problem. A pre-existing defect goes under "Noticed, not done" unless the change makes it worse or depends on it; fixing it here is drift.

@@ -1,20 +1,16 @@
 # Phase: check (see it working)
 
-Goal: see the change working in the real app, not just in tests.
+Goal: see the change working in the real app. For steps a user sees; otherwise skip it and say so. One lane at a time.
 
-**When it runs:** in `/jod:land`, once per lane or for in-place work, covering every step the plan tags user-visible. One lane at a time: never two dev servers for jod at once. Nothing user-visible: skip it and say so.
+**Where:** the app must run the changed code.
+- **The profile lets jod start dev servers:** start it from the lane's worktree (or the main checkout for in-place work) on a free port.
+- **The user runs the dev server:** in-place work is already in it; a lane is checked right after its merge.
 
-**Where:** the check must run the lane's code, not the main checkout's.
-- **jod may start dev servers** (the profile's Local environment): start the profile's dev command from the lane's worktree, on its usual port, or the next free one if the user's server holds it (Orca: `orca ports` shows what's listening). Register it, check, stop it.
-- **The user runs the dev servers:** check right after the lane is merged into `development` in the main checkout (land §4.4), where the user's server now serves the lane's code (after its reload or a restart you ask for). A failure undoes that merge.
-- **In-place work:** the main checkout already holds it.
-
-1. **Make sure it's the current build.** Check what's listening on the profile's dev ports. Stale containers or old processes can serve an old build, so tell the user.
-   - If nothing is running: start it only if the profile allows that, and register it ([processes.md](../../engineering/references/processes.md) §2); otherwise ask the user to start it.
-2. **Exercise the change with the cheapest check that shows it,** as each role the plan names.
-   - **API, job or data change:** a real request (`curl`, the API client) or a small script, and read the response. No browser.
-   - **CLI or library:** run the real command or a small script against it.
-   - **UI change:** the browser, scripted: go straight to the page, do the flow's actions in as few calls as the tool allows (batch them when it can), then read the result, the network requests and console errors once. Capture the key state. Don't explore the app around it; hundreds of single clicks were an hour of a real session.
-3. **Verify data when the UI isn't enough.** Use a read-only query. If the profile marks the database as shared or production, never write to it without the user's explicit yes.
-4. **Ask first for side effects:** real posts, emails, payments, external webhooks, anything a customer would see.
-5. **Clean up** the tabs you opened, and stop every process you started, then confirm it is gone and remove its registry entry ([processes.md](../../engineering/references/processes.md) §2). Report a table of flow / role → ✅ worked, ❌ the exact error, or ⏭️ not checked (why). A bug found here goes back to the lane: fixed in its worktree with a regression test, committed on its branch, then tested and checked again.
+1. **Make sure it's the current build.** Old processes and containers can serve old code. If you start something, register it first and stop it after ([processes.md](../../engineering/references/processes.md)).
+2. **Use the cheapest check that shows it,** as each role the plan names:
+   - API, job or data: one real request or small script, and read the response;
+   - CLI or library: run the real command;
+   - UI: go straight to the page, do the flow in as few calls as possible, and read the result, network and console once. Don't explore around it.
+3. **Data:** read-only queries. Never write to a shared or production database without a yes.
+4. **Ask before side effects:** real emails, posts, payments, webhooks.
+5. **Clean up** tabs and processes, then report each flow and role: ✅, ❌ with the exact error, or ⏭️ with why. A bug goes back to be fixed with a regression test.

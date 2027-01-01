@@ -3,6 +3,7 @@
 ## How we work
 - Mode: `<established | growing | new>`. <one line why>
 - Plan approval: `<always | fast path for small changes | multi-step work only>`.
+- Landing: `<auto: risky work waits for a yes | always ask>`.
 - Tests: `<test-first where it pays | tests after, same change | logic and bugs only>`.
 - Runner: `<orca | subagents | inline>`. Parallel tasks: `<2>`.
 ## Stack

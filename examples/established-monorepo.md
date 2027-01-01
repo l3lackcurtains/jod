@@ -6,6 +6,7 @@
 - Mode: `established`. 3 years and 2,400 commits; patterns are consistent; money flows.
 - Plan approval: `fast path for small changes`.
 - Tests: `test-first where it pays` (logic, bugs, money, permissions).
+- Landing: `auto`: risky work waits for a yes.
 
 ## Stack
 - pnpm 9 + Turborepo. Conventions: `CLAUDE.md`, `docs/architecture.md`.
