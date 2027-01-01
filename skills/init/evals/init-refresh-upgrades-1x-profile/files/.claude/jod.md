@@ -17,6 +17,10 @@
 - Work on `development`; side branches merge into it. Only `/jod:ship` merges it into `main`.
 - Commit style: `feat(scope): …`.
 
+## Production
+- Runtime: `Docker Compose`; definition: `docker-compose.yml`; start: `docker compose up -d --build`.
+- Health and smoke: `GET /health` on :3000 via `docker compose -p jod-ship-check up -d --build --wait`, never the production database; then `down -v`.
+
 ## Conventions
 - Money is integer cents; never floats in stored or returned amounts.
 - Named exports only; one module per concern.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1
+- **Releases no longer build Docker images, whatever an old profile says.** jod stopped using Docker for releases in 2.2, but profiles written before that could still tell it to (`docker compose -p jod-ship-check up --build`), and every release left its images behind. Ship and hotfix now ignore those lines and start the built app directly. Databases you already run in Docker are still used.
+- **`/jod:init refresh` removes those lines** from the profile and lists each one.
+- **Installers:** the old `/jod-status` command file is removed too, and the OpenCode plugin file no longer trips a project's own formatter or linter.
+- **After updating:** nothing to do. To clear images left by older releases: `docker images "jod-*"`, then `docker rmi` the ones listed.
+
 ## 2.4.0
 - **Forgot to type `/jod:task`? It starts anyway.** In a repo with a jod profile, a plain request for a code change ("add a logout button") starts the task workflow and says so in one line. A clear bug report follows the `/jod:fix` steps. Questions, reviews and follow-ups are answered as usual.
   - **It asks before landing.** You typed a request, not a command, so nothing is committed or pushed without your yes. A typed `/jod:task` still lands small and normal work by itself.
